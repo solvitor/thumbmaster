@@ -552,6 +552,31 @@ $('delText').addEventListener('click', () => {
 document.querySelectorAll('#weightSeg button').forEach((btn) => btn.addEventListener('click', () => {
   applyStyle({ weight: Number(btn.dataset.weight) });
 }));
+// Nudge: tap = 1 px at 1280-wide export; hold repeats and speeds up. Respects "Apply to all".
+const NUDGE_STEP = 1 / 1280;
+function nudge(dx, dy, mult) {
+  const W = canvas.width, H = canvas.height;
+  const targets = state.applyAll ? state.blocks : [state.blocks[state.sel]].filter(Boolean);
+  targets.forEach((b) => {
+    b.x = Math.min(1, Math.max(0, b.x + dx * NUDGE_STEP * mult));
+    b.y = Math.min(1, Math.max(0, b.y + dy * NUDGE_STEP * mult * (W / H)));
+  });
+  draw();
+}
+document.querySelectorAll('[data-nudge]').forEach((btn) => {
+  const [dx, dy] = btn.dataset.nudge.split(',').map(Number);
+  let timer = null, n = 0;
+  const stop = () => { if (timer) { clearTimeout(timer); timer = null; saveLocal(); } };
+  const tick = () => {
+    n++;
+    nudge(dx, dy, n > 20 ? 4 : 1);
+    timer = setTimeout(tick, n === 1 ? 400 : 50);
+  };
+  btn.addEventListener('pointerdown', (e) => { e.preventDefault(); stop(); n = 0; tick(); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => btn.addEventListener(ev, stop));
+  btn.addEventListener('contextmenu', (e) => e.preventDefault());
+});
+
 document.querySelectorAll('[data-pos]').forEach((btn) => btn.addEventListener('click', () => positionAlign(btn.dataset.pos)));
 $('applyAll').addEventListener('change', (e) => { state.applyAll = e.target.checked; });
 
@@ -640,9 +665,35 @@ function init() {
   window.addEventListener('resize', resizeStage);
   fontsReady().then(draw, draw);
 
-  if ('serviceWorker' in navigator && location.protocol === 'https:') {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
-  }
+  setupUpdates();
+}
+
+/* ---------- updates ---------- */
+// Network-first SW means an online launch already gets new code. This adds a visible version
+// and an "Update" button that forces a check + reload (installed PWAs have no reload button).
+function setupUpdates() {
+  const label = $('versionLabel');
+  if (!('serviceWorker' in navigator) || !(location.protocol === 'https:' || location.hostname === 'localhost')) { label.textContent = 'dev'; return; }
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !reloading) { reloading = true; location.reload(); }
+  });
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    if (e.data && e.data.version) label.textContent = e.data.version;
+  });
+  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+    const ask = () => navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage('version');
+    ask();
+    navigator.serviceWorker.ready.then(ask);
+    reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+    $('updateBtn').addEventListener('click', async () => {
+      $('updateBtn').textContent = 'Checking…';
+      try { await reg.update(); } catch (_) { /* offline */ }
+      location.reload();
+    });
+  }).catch(() => { label.textContent = 'no SW'; });
 }
 
 init();
