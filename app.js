@@ -16,10 +16,11 @@ const EXPORT_SIZES = {
 };
 
 const PRESETS = [
-  { name: 'Heavy', fill: '#fff200', stroke: '#000000', strokeW: 18, weight: 900, shadow: true },
-  { name: 'Bold', fill: '#fff200', stroke: '#000000', strokeW: 16, weight: 700, shadow: false },
-  { name: 'White', fill: '#ffffff', stroke: '#000000', strokeW: 16, weight: 700, shadow: false },
-  { name: 'Black', fill: '#000000', stroke: '#ffffff', strokeW: 14, weight: 700, shadow: false },
+  // strokeW = visible outline thickness in px at a 720-px short side (scales with canvas, NOT with text size)
+  { name: 'Heavy', fill: '#fff200', stroke: '#000000', strokeW: 6, weight: 900, shadow: false },
+  { name: 'Bold', fill: '#fff200', stroke: '#000000', strokeW: 5, weight: 700, shadow: false },
+  { name: 'White', fill: '#ffffff', stroke: '#000000', strokeW: 5, weight: 700, shadow: false },
+  { name: 'Black', fill: '#000000', stroke: '#ffffff', strokeW: 4, weight: 700, shadow: false },
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -42,7 +43,7 @@ const state = {
 /* ---------- persistence (best effort) ---------- */
 function saveLocal() {
   try {
-    localStorage.setItem('tm.v2', JSON.stringify({
+    localStorage.setItem('tm.v3', JSON.stringify({
       aspect: state.aspect, style: state.style,
       blocks: state.blocks.map(({ bbox, ...b }) => b),
     }));
@@ -50,7 +51,7 @@ function saveLocal() {
 }
 function loadLocal() {
   try {
-    const d = JSON.parse(localStorage.getItem('tm.v2') || 'null');
+    const d = JSON.parse(localStorage.getItem('tm.v3') || 'null');
     if (!d) return false;
     if (d.aspect && EXPORT_SIZES[d.aspect]) state.aspect = d.aspect;
     if (d.style) state.style = { ...state.style, ...d.style };
@@ -95,14 +96,17 @@ function drawBlock(c, b, W, H) {
   const cx = b.x * W, cy = b.y * H;
   const left = cx - boxW / 2, top = cy - boxH / 2;
   const lx = b.align === 'left' ? left : b.align === 'right' ? left + boxW : cx;
-  const lw = px * (b.strokeW / 100);   // stroke is centered, so visible outline ≈ lw/2
+  // Outline and shadow are fixed relative to the canvas (u = 1 px at a 720-px short side), so they
+  // do not get heavier as text gets bigger. Stroke is centered: lineWidth = 2 × visible outline.
+  const u = Math.min(W, H) / 720;
+  const lw = 2 * b.strokeW * u;
 
   const shadow = () => {
     // Tight drop shadow: small offset, little blur (no halo).
     c.shadowColor = 'rgba(0,0,0,0.6)';
-    c.shadowBlur = px * 0.03;
-    c.shadowOffsetX = px * 0.025;
-    c.shadowOffsetY = px * 0.035;
+    c.shadowBlur = 3 * u;
+    c.shadowOffsetX = 2 * u;
+    c.shadowOffsetY = 3 * u;
   };
   const noShadow = () => { c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetX = 0; c.shadowOffsetY = 0; };
 

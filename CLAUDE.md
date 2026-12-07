@@ -12,8 +12,9 @@ On-device YouTube thumbnail maker. Static PWA served by GitHub Pages from `main`
 - One `render(ctx, W, H, ui)` used for both preview and export. Scene is resolution-independent:
   text `x,y` are normalized centers, `size` is a fraction of `min(W,H)`, background pan is a fraction of W/H.
 - Export renders on a fresh canvas at the target size (never upscale the preview).
-- Text: stroke pass for all lines (with shadow), then fill pass. `strokeW` is % of font px; stroke is centered.
-  Shadow must stay tight (blur ≈3% of font px); a large blur produced an unwanted dark halo.
+- Text: stroke pass for all lines (with shadow), then fill pass. Stroke is centered (lineWidth = 2 × visible).
+  Outline and shadow do NOT scale with text size (user found that too heavy): `strokeW` = visible outline px at a
+  720-px short side, scaled only by canvas size. Shadow is tight (offset 2–3, blur 3 at 720) and off by default.
 - Element chips (inline after +Text/Delete, wrapping) select blocks; Align row = icon buttons; L/C/R align lines and move the block to the left margin/center/right margin; vertical buttons place top/middle/bottom; dragging snaps to other blocks' edges/centers. Nudge arrows move 1px@1280 per tap (hold repeats/accelerates). Multi-select: chips toggle (checkbox behavior) into `state.selected`; `state.sel` is the primary (textarea/resize). Canvas tap selects one; dragging a member of a multi-selection moves the group (snaps to canvas center/margins). Style/align/nudge/delete act on all selected. "All / None" button.
 - Always `await document.fonts.load(...)` before export.
 - iOS: video element must be in the DOM, muted + playsinline, primed with play/pause before seeking.

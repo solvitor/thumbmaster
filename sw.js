@@ -1,5 +1,5 @@
 // Bump VERSION on every release (keeps the offline cache in step and shows in the app footer).
-const VERSION = 'tm-v9';
+const VERSION = 'tm-v10';
 const ASSETS = [
   './',
   './index.html',
