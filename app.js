@@ -36,7 +36,7 @@ const state = {
   sel: -1,
   style: { ...PRESETS[0] },    // default style for new blocks
   guides: [],                  // snap guides shown while dragging: {axis:'x'|'y', v}
-  applyAll: false,
+  selected: new Set(),         // indices of selected blocks (multi-select); state.sel = primary (edited/resized)
 };
 
 /* ---------- persistence (best effort) ---------- */
@@ -150,15 +150,15 @@ function render(c, W, H, ui) {
     });
     c.stroke();
   }
-  if (ui && state.applyAll) {
+  if (ui && state.selected.size > 1) {
     const d = window.devicePixelRatio || 1;
     c.setLineDash([6 * d, 4 * d]);
     c.lineWidth = 2 * d;
     c.strokeStyle = '#ffd60a';
-    state.blocks.forEach((b) => { if (b.bbox) c.strokeRect(b.bbox.x, b.bbox.y, b.bbox.w, b.bbox.h); });
+    selectedBlocks().forEach((b) => { if (b.bbox) c.strokeRect(b.bbox.x, b.bbox.y, b.bbox.w, b.bbox.h); });
     c.setLineDash([]);
   }
-  if (ui && state.sel >= 0 && state.blocks[state.sel]) {
+  if (ui && state.selected.size === 1 && state.sel >= 0 && state.blocks[state.sel]) {
     const { x, y, w, h } = state.blocks[state.sel].bbox;
     const d = window.devicePixelRatio || 1;
     c.setLineDash([6 * d, 4 * d]);
@@ -350,7 +350,7 @@ function snapMove(i, x, y, W, H) {
 function groupBox() {
   const W = canvas.width, H = canvas.height;
   let l = 1, t = 1, r = 0, b = 0;
-  state.blocks.forEach((o) => {
+  selectedBlocks().forEach((o) => {
     if (!o.bbox) return;
     l = Math.min(l, o.bbox.x / W); t = Math.min(t, o.bbox.y / H);
     r = Math.max(r, (o.bbox.x + o.bbox.w) / W); b = Math.max(b, (o.bbox.y + o.bbox.h) / H);
@@ -381,7 +381,7 @@ function snapGroup(g, dx, dy) {
 // Place block(s) against canvas edges/center. Horizontal also sets line alignment to match.
 function positionAlign(where) {
   const W = canvas.width, H = canvas.height;
-  const targets = state.applyAll ? state.blocks : [state.blocks[state.sel]].filter(Boolean);
+  const targets = selectedBlocks();
   targets.forEach((b) => {
     const { hw, hh } = halfSize(b, W, H);
     if (where === 'left') { b.x = EDGE_MARGIN + hw; b.align = 'left'; }
@@ -442,16 +442,18 @@ canvas.addEventListener('pointerdown', (e) => {
     return;
   }
   const i = hitBlock(p);
-  if (i >= 0 && state.applyAll) {
-    // Select all: dragging any element moves every element together.
-    select(i);
-    gesture = { mode: 'moveAll', p0: p, start: state.blocks.map((b) => ({ x: b.x, y: b.y })), box: groupBox() };
+  if (i >= 0 && state.selected.has(i) && state.selected.size > 1) {
+    // Dragging any selected element moves all selected elements together.
+    state.sel = i;
+    syncPanel();
+    const idx = [...state.selected];
+    gesture = { mode: 'moveAll', p0: p, idx, start: idx.map((k) => ({ x: state.blocks[k].x, y: state.blocks[k].y })), box: groupBox() };
   } else if (i >= 0) {
     select(i);
     const b = state.blocks[i];
     gesture = { mode: 'move', dx: b.x - p.x / canvas.width, dy: b.y - p.y / canvas.height };
   } else {
-    if (!state.applyAll) select(-1);
+    select(-1);
     gesture = { mode: 'pan', last: p };
   }
 });
@@ -472,7 +474,7 @@ canvas.addEventListener('pointermove', (e) => {
       dy = Math.min(1 - g.b, Math.max(-g.t, dy));
       const s = snapGroup(g, dx, dy);
       state.guides = s.guides;
-      state.blocks.forEach((blk, k) => { blk.x = gesture.start[k].x + s.dx; blk.y = gesture.start[k].y + s.dy; });
+      gesture.idx.forEach((k, n) => { state.blocks[k].x = gesture.start[n].x + s.dx; state.blocks[k].y = gesture.start[n].y + s.dy; });
       break;
     }
     case 'move': {
@@ -526,18 +528,43 @@ canvas.addEventListener('wheel', (e) => {
 canvas.addEventListener('dblclick', () => { if (state.sel >= 0) $('textInput').focus(); });
 
 /* ---------- editing panel ---------- */
+function selectedBlocks() {
+  return [...state.selected].sort((a, b) => a - b).map((i) => state.blocks[i]).filter(Boolean);
+}
+
+// Select only block i (or nothing for -1).
 function select(i) {
   state.sel = i;
+  state.selected = new Set(i >= 0 ? [i] : []);
+  syncPanel();
+  draw();
+}
+
+// Chip tap: checkbox behavior.
+function toggleSelect(i) {
+  if (state.selected.has(i)) {
+    state.selected.delete(i);
+    if (state.sel === i) state.sel = state.selected.size ? [...state.selected].pop() : -1;
+  } else {
+    state.selected.add(i);
+    state.sel = i;
+  }
   syncPanel();
   draw();
 }
 
 function syncPanel() {
+  const n = state.selected.size;
   const b = state.blocks[state.sel];
-  const has = !!b;
-  $('textInput').disabled = !has;
-  $('delText').disabled = !has;
-  $('textInput').value = has ? b.text : '';
+  const has = !!b && n > 0;
+  // Text editing only with exactly one selected; multi-select edits style/align/position.
+  const ta = $('textInput');
+  ta.disabled = n !== 1;
+  ta.value = n === 1 && b ? b.text : '';
+  ta.placeholder = n > 1 ? `${n} selected: style, align, nudge and drag apply to all. Tap one on the canvas to edit its text.`
+    : 'Select or add a text block';
+  $('delText').disabled = n === 0;
+  $('delText').textContent = n > 1 ? `Delete (${n})` : 'Delete';
   const src = b || state.style;
   $('fillColor').value = src.fill;
   $('strokeColor').value = src.stroke;
@@ -557,16 +584,17 @@ function renderLayers() {
   box.innerHTML = '';
   state.blocks.forEach((b, i) => {
     const btn = document.createElement('button');
-    btn.className = 'layer' + (state.applyAll || i === state.sel ? ' on' : '');
+    btn.className = 'layer' + (state.selected.has(i) ? ' on' : '') + (i === state.sel ? ' primary' : '');
+    btn.setAttribute('aria-pressed', state.selected.has(i));
     btn.textContent = (b.text || '').split('\n')[0].trim() || '(empty)';
-    btn.addEventListener('click', () => select(i));
+    btn.addEventListener('click', () => toggleSelect(i));
     box.appendChild(btn);
   });
 }
 
 function applyStyle(patch) {
   Object.assign(state.style, patch);
-  const targets = state.applyAll ? state.blocks : [state.blocks[state.sel]].filter(Boolean);
+  const targets = selectedBlocks();
   targets.forEach((b) => Object.assign(b, patch));
   syncPanel();
   draw();
@@ -575,7 +603,7 @@ function applyStyle(patch) {
 
 $('textInput').addEventListener('input', (e) => {
   const b = state.blocks[state.sel];
-  if (!b) return;
+  if (!b || state.selected.size !== 1) return;
   b.text = e.target.value;
   renderLayers();
   draw();
@@ -598,8 +626,9 @@ $('addText').addEventListener('click', () => {
   saveLocal();
 });
 $('delText').addEventListener('click', () => {
-  if (state.sel < 0) return;
-  state.blocks.splice(state.sel, 1);
+  if (!state.selected.size) return;
+  if (state.selected.size > 1 && !confirm(`Delete ${state.selected.size} text elements?`)) return;
+  state.blocks = state.blocks.filter((_, i) => !state.selected.has(i));
   select(-1);
   saveLocal();
 });
@@ -611,7 +640,7 @@ document.querySelectorAll('#weightSeg button').forEach((btn) => btn.addEventList
 const NUDGE_STEP = 1 / 1280;
 function nudge(dx, dy, mult) {
   const W = canvas.width, H = canvas.height;
-  const targets = state.applyAll ? state.blocks : [state.blocks[state.sel]].filter(Boolean);
+  const targets = selectedBlocks();
   targets.forEach((b) => {
     b.x = Math.min(1, Math.max(0, b.x + dx * NUDGE_STEP * mult));
     b.y = Math.min(1, Math.max(0, b.y + dy * NUDGE_STEP * mult * (W / H)));
@@ -633,7 +662,15 @@ document.querySelectorAll('[data-nudge]').forEach((btn) => {
 });
 
 document.querySelectorAll('[data-pos]').forEach((btn) => btn.addEventListener('click', () => positionAlign(btn.dataset.pos)));
-$('applyAll').addEventListener('change', (e) => { state.applyAll = e.target.checked; renderLayers(); draw(); });
+$('selectAll').addEventListener('click', () => {
+  if (state.selected.size === state.blocks.length) select(-1);
+  else {
+    state.selected = new Set(state.blocks.map((_, i) => i));
+    if (state.sel < 0) state.sel = 0;
+    syncPanel();
+    draw();
+  }
+});
 
 PRESETS.forEach((p) => {
   const btn = document.createElement('button');
