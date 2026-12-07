@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>ThumbMaster</title>
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="ThumbMaster">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <label class="btn primary file-btn">Open photo / video
+    <input id="file" type="file" accept="image/*,video/*" hidden>
+  </label>
+  <select id="aspect" aria-label="Aspect ratio">
+    <option value="16:9" selected>16:9</option>
+    <option value="9:16">9:16</option>
+    <option value="1:1">1:1</option>
+    <option value="4:5">4:5</option>
+  </select>
+  <button id="exportBtn" class="btn primary">Export</button>
+</header>
+
+<main>
+  <div id="stageWrap" class="stage-wrap">
+    <canvas id="stage"></canvas>
+    <div id="emptyHint" class="empty-hint">Open a photo or video to start.<br>Drag background to pan, pinch to zoom.</div>
+  </div>
+
+  <section id="videoPanel" class="panel" hidden>
+    <div class="row">
+      <button class="btn" data-step="-1" aria-label="Back one frame">&#9664;&#xFE0E; frame</button>
+      <input id="scrub" type="range" min="0" max="1000" value="0" step="1">
+      <button class="btn" data-step="1" aria-label="Forward one frame">frame &#9654;&#xFE0E;</button>
+    </div>
+    <div class="row small"><span id="timeLabel">0:00.00</span></div>
+  </section>
+
+  <section class="panel">
+    <div class="row">
+      <button id="addText" class="btn">+ Text</button>
+      <button id="delText" class="btn danger">Delete</button>
+      <div class="seg" id="alignSeg" role="group" aria-label="Alignment">
+        <button data-align="left">L</button><button data-align="center">C</button><button data-align="right">R</button>
+      </div>
+    </div>
+    <textarea id="textInput" rows="2" placeholder="Select or add a text block" spellcheck="false"></textarea>
+    <div class="row">
+      <label>Fill <input id="fillColor" type="color" value="#ffee00"></label>
+      <label>Outline <input id="strokeColor" type="color" value="#000000"></label>
+      <label class="grow">Outline width <input id="strokeWidth" type="range" min="0" max="40" value="22"></label>
+      <label><input id="shadow" type="checkbox" checked> Shadow</label>
+    </div>
+    <div class="row presets" id="presets"></div>
+  </section>
+
+  <section class="panel">
+    <div class="row">
+      <label>Size <select id="exportSize"></select></label>
+      <label>Format <select id="exportFormat">
+        <option value="image/jpeg" selected>JPEG</option>
+        <option value="image/png">PNG</option>
+      </select></label>
+    </div>
+  </section>
+</main>
+
+<dialog id="exportDialog">
+  <img id="exportPreview" alt="Exported thumbnail">
+  <p id="exportInfo" class="small"></p>
+  <div class="row">
+    <button id="shareBtn" class="btn primary">Save / Share</button>
+    <a id="downloadLink" class="btn" download>Download</a>
+    <button id="closeExport" class="btn">Close</button>
+  </div>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>

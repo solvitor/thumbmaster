@@ -1,0 +1,24 @@
+# ThumbMaster
+
+On-device YouTube thumbnail maker. Static PWA served by GitHub Pages from `main` (root). No build step, no npm, no dependencies, no backend. Nothing leaves the device.
+
+## Files
+- `index.html`, `styles.css`, `app.js`: the whole app (vanilla JS, Canvas 2D).
+- `sw.js`: cache-first service worker. **Bump `VERSION` on every change to any cached file**, or installed copies keep the old version.
+- `manifest.json`: all paths relative (site lives under `/thumbmaster/`).
+- `fonts/Montserrat-Black.woff`: static weight-900 instance of Montserrat (SIL OFL, `fonts/OFL.txt`).
+
+## Design rules
+- One `render(ctx, W, H, ui)` used for both preview and export. Scene is resolution-independent:
+  text `x,y` are normalized centers, `size` is a fraction of `min(W,H)`, background pan is a fraction of W/H.
+- Export renders on a fresh canvas at the target size (never upscale the preview).
+- Text: stroke pass for all lines (with shadow), then fill pass. `strokeW` is % of font px; stroke is centered.
+- Always `await document.fonts.load(...)` before export.
+- iOS: video element must be in the DOM, muted + playsinline, primed with play/pause before seeking.
+  Canvas max ≈16.7 MP. Save via `navigator.share({files})` → "Save Image".
+
+## Roadmap
+- [x] M1–M4: photo/video frame, text blocks, drag/resize/pinch, align, presets, aspect + export
+- [ ] M5: font picker (more bundled fonts), saved custom presets
+- [ ] M6: background adjustments (brightness/contrast/saturation), rotate text, undo
+- [ ] Known risk: iPhone HDR (HLG) video frames may look washed out on canvas.
