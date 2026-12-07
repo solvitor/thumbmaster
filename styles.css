@@ -1,5 +1,12 @@
 @font-face {
   font-family: "TM Montserrat";
+  src: url("fonts/Montserrat-Bold.woff") format("woff");
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "TM Montserrat";
   src: url("fonts/Montserrat-Black.woff") format("woff");
   font-weight: 900;
   font-style: normal;
@@ -100,3 +107,11 @@ dialog {
 }
 dialog::backdrop { background: rgba(0,0,0,.7); }
 #exportPreview { max-width: 100%; max-height: 60vh; display: block; margin: 0 auto 8px; }
+
+.layers { gap: 6px; }
+.layer {
+  font: inherit; font-size: 14px; color: var(--text); background: #2c2c2e;
+  border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; cursor: pointer;
+  max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.layer.on { background: var(--accent); color: #000; border-color: var(--accent); }

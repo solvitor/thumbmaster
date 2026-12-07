@@ -2,8 +2,11 @@
 'use strict';
 
 const FONT_FAMILY = '"TM Montserrat"';
-const FONT_WEIGHT = 900;
+const FONT_WEIGHTS = [700, 900];
 const LINE_HEIGHT = 1.12;
+const EDGE_MARGIN = 0.04;   // fraction of canvas width used for left/right position alignment
+const SNAP = 0.012;         // snap threshold, fraction of canvas width/height
+const fontsReady = () => Promise.all(FONT_WEIGHTS.map((w) => document.fonts.load(`${w} 100px ${FONT_FAMILY}`)));
 
 const EXPORT_SIZES = {
   '16:9': [[1280, 720, 'YouTube 1280×720'], [1920, 1080, '1920×1080'], [3840, 2160, '3840×2160 (4K)']],
@@ -13,9 +16,10 @@ const EXPORT_SIZES = {
 };
 
 const PRESETS = [
-  { name: 'Yellow', fill: '#ffee00', stroke: '#000000', strokeW: 22, shadow: true },
-  { name: 'White', fill: '#ffffff', stroke: '#000000', strokeW: 22, shadow: true },
-  { name: 'Black', fill: '#000000', stroke: '#ffffff', strokeW: 14, shadow: false },
+  { name: 'Heavy', fill: '#fff200', stroke: '#000000', strokeW: 18, weight: 900, shadow: true },
+  { name: 'Bold', fill: '#fff200', stroke: '#000000', strokeW: 16, weight: 700, shadow: false },
+  { name: 'White', fill: '#ffffff', stroke: '#000000', strokeW: 16, weight: 700, shadow: false },
+  { name: 'Black', fill: '#000000', stroke: '#ffffff', strokeW: 14, weight: 700, shadow: false },
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -31,12 +35,14 @@ const state = {
   blocks: [],
   sel: -1,
   style: { ...PRESETS[0] },    // default style for new blocks
+  guides: [],                  // snap guides shown while dragging: {axis:'x'|'y', v}
+  applyAll: false,
 };
 
 /* ---------- persistence (best effort) ---------- */
 function saveLocal() {
   try {
-    localStorage.setItem('tm.v1', JSON.stringify({
+    localStorage.setItem('tm.v2', JSON.stringify({
       aspect: state.aspect, style: state.style,
       blocks: state.blocks.map(({ bbox, ...b }) => b),
     }));
@@ -44,7 +50,7 @@ function saveLocal() {
 }
 function loadLocal() {
   try {
-    const d = JSON.parse(localStorage.getItem('tm.v1') || 'null');
+    const d = JSON.parse(localStorage.getItem('tm.v2') || 'null');
     if (!d) return false;
     if (d.aspect && EXPORT_SIZES[d.aspect]) state.aspect = d.aspect;
     if (d.style) state.style = { ...state.style, ...d.style };
@@ -55,7 +61,7 @@ function loadLocal() {
 
 function newBlock(text, x, y, size) {
   const s = state.style;
-  return { text, x, y, size, align: 'center', fill: s.fill, stroke: s.stroke, strokeW: s.strokeW, shadow: s.shadow };
+  return { text, x, y, size, align: 'center', fill: s.fill, stroke: s.stroke, strokeW: s.strokeW, weight: s.weight || 700, shadow: s.shadow };
 }
 
 /* ---------- geometry ---------- */
@@ -78,7 +84,7 @@ function bgRect(W, H) {
 /* ---------- rendering (shared by preview and export) ---------- */
 function drawBlock(c, b, W, H) {
   const px = b.size * Math.min(W, H);
-  c.font = `${FONT_WEIGHT} ${px}px ${FONT_FAMILY}`;
+  c.font = `${b.weight || 700} ${px}px ${FONT_FAMILY}`;
   c.textBaseline = 'middle';
   c.textAlign = b.align;
   const lines = (b.text || ' ').split('\n');
@@ -92,10 +98,11 @@ function drawBlock(c, b, W, H) {
   const lw = px * (b.strokeW / 100);   // stroke is centered, so visible outline ≈ lw/2
 
   const shadow = () => {
-    c.shadowColor = 'rgba(0,0,0,0.55)';
-    c.shadowBlur = px * 0.12;
-    c.shadowOffsetX = px * 0.03;
-    c.shadowOffsetY = px * 0.05;
+    // Tight drop shadow: small offset, little blur (no halo).
+    c.shadowColor = 'rgba(0,0,0,0.6)';
+    c.shadowBlur = px * 0.03;
+    c.shadowOffsetX = px * 0.025;
+    c.shadowOffsetY = px * 0.035;
   };
   const noShadow = () => { c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetX = 0; c.shadowOffsetY = 0; };
 
@@ -132,6 +139,17 @@ function render(c, W, H, ui) {
     const bbox = drawBlock(c, b, W, H);
     if (ui) b.bbox = bbox;
   });
+  if (ui && state.guides.length) {
+    const d = window.devicePixelRatio || 1;
+    c.strokeStyle = '#ff2d95';
+    c.lineWidth = 1.5 * d;
+    c.beginPath();
+    state.guides.forEach((g) => {
+      if (g.axis === 'x') { c.moveTo(g.v * W, 0); c.lineTo(g.v * W, H); }
+      else { c.moveTo(0, g.v * H); c.lineTo(W, g.v * H); }
+    });
+    c.stroke();
+  }
   if (ui && state.sel >= 0 && state.blocks[state.sel]) {
     const { x, y, w, h } = state.blocks[state.sel].bbox;
     const d = window.devicePixelRatio || 1;
@@ -286,6 +304,58 @@ document.querySelectorAll('[data-step]').forEach((btn) => btn.addEventListener('
   $('scrub').value = Math.round((v.currentTime / v.duration) * 1000);
 }));
 
+/* ---------- alignment helpers ---------- */
+// Half-width/height of a block's box, normalized to canvas size (from last preview render).
+function halfSize(b, W, H) {
+  return b.bbox ? { hw: b.bbox.w / W / 2, hh: b.bbox.h / H / 2 } : { hw: 0, hh: 0 };
+}
+
+// Snap a moving block's left/center/right (x) and top/middle/bottom (y) to canvas guides and other blocks.
+function snapMove(i, x, y, W, H) {
+  const b = state.blocks[i];
+  const { hw, hh } = halfSize(b, W, H);
+  const tx = [0.5, EDGE_MARGIN, 1 - EDGE_MARGIN];
+  const ty = [0.5];
+  state.blocks.forEach((o, j) => {
+    if (j === i || !o.bbox) return;
+    const h = halfSize(o, W, H);
+    tx.push(o.x - h.hw, o.x, o.x + h.hw);
+    ty.push(o.y - h.hh, o.y, o.y + h.hh);
+  });
+  const guides = [];
+  const best = (offsets, targets, v) => {
+    let r = null;
+    offsets.forEach((off) => targets.forEach((t) => {
+      const d = Math.abs(v + off - t);
+      if (d < SNAP && (!r || d < r.d)) r = { d, v: t - off, g: t };
+    }));
+    return r;
+  };
+  const sx = best([-hw, 0, hw], tx, x);
+  const sy = best([-hh, 0, hh], ty, y);
+  if (sx) { x = sx.v; guides.push({ axis: 'x', v: sx.g }); }
+  if (sy) { y = sy.v; guides.push({ axis: 'y', v: sy.g }); }
+  return { x, y, guides };
+}
+
+// Place block(s) against canvas edges/center. Horizontal also sets line alignment to match.
+function positionAlign(where) {
+  const W = canvas.width, H = canvas.height;
+  const targets = state.applyAll ? state.blocks : [state.blocks[state.sel]].filter(Boolean);
+  targets.forEach((b) => {
+    const { hw, hh } = halfSize(b, W, H);
+    if (where === 'left') { b.x = EDGE_MARGIN + hw; b.align = 'left'; }
+    if (where === 'hcenter') { b.x = 0.5; b.align = 'center'; }
+    if (where === 'right') { b.x = 1 - EDGE_MARGIN - hw; b.align = 'right'; }
+    if (where === 'top') b.y = EDGE_MARGIN * (W / H) + hh;
+    if (where === 'vcenter') b.y = 0.5;
+    if (where === 'bottom') b.y = 1 - EDGE_MARGIN * (W / H) - hh;
+  });
+  syncPanel();
+  draw();
+  saveLocal();
+}
+
 /* ---------- pointer interaction ---------- */
 const pointers = new Map();
 let gesture = null;
@@ -350,10 +420,13 @@ canvas.addEventListener('pointermove', (e) => {
   const b = state.blocks[state.sel];
 
   switch (gesture.mode) {
-    case 'move':
-      b.x = Math.min(1, Math.max(0, p.x / W + gesture.dx));
-      b.y = Math.min(1, Math.max(0, p.y / H + gesture.dy));
+    case 'move': {
+      const nx = Math.min(1, Math.max(0, p.x / W + gesture.dx));
+      const ny = Math.min(1, Math.max(0, p.y / H + gesture.dy));
+      const s = snapMove(state.sel, nx, ny, W, H);
+      b.x = s.x; b.y = s.y; state.guides = s.guides;
       break;
+    }
     case 'resize': {
       const d = Math.hypot(p.x - b.x * W, p.y - b.y * H);
       b.size = Math.min(0.6, Math.max(0.02, gesture.size0 * (d / gesture.d0)));
@@ -379,7 +452,7 @@ canvas.addEventListener('pointermove', (e) => {
 
 function endPointer(e) {
   pointers.delete(e.pointerId);
-  if (pointers.size === 0) { gesture = null; saveLocal(); }
+  if (pointers.size === 0) { gesture = null; state.guides = []; draw(); saveLocal(); }
   else if (gesture && gesture.mode.startsWith('pinch')) gesture = null; // avoid jump when one finger lifts
 }
 canvas.addEventListener('pointerup', endPointer);
@@ -418,12 +491,28 @@ function syncPanel() {
   document.querySelectorAll('#alignSeg button').forEach((btn) => {
     btn.classList.toggle('on', has && btn.dataset.align === b.align);
   });
+  document.querySelectorAll('#weightSeg button').forEach((btn) => {
+    btn.classList.toggle('on', Number(btn.dataset.weight) === (src.weight || 700));
+  });
+  renderLayers();
+}
+
+function renderLayers() {
+  const box = $('layers');
+  box.innerHTML = '';
+  state.blocks.forEach((b, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'layer' + (i === state.sel ? ' on' : '');
+    btn.textContent = (b.text || '').split('\n')[0].trim() || '(empty)';
+    btn.addEventListener('click', () => select(i));
+    box.appendChild(btn);
+  });
 }
 
 function applyStyle(patch) {
   Object.assign(state.style, patch);
-  const b = state.blocks[state.sel];
-  if (b) Object.assign(b, patch);
+  const targets = state.applyAll ? state.blocks : [state.blocks[state.sel]].filter(Boolean);
+  targets.forEach((b) => Object.assign(b, patch));
   syncPanel();
   draw();
   saveLocal();
@@ -433,6 +522,7 @@ $('textInput').addEventListener('input', (e) => {
   const b = state.blocks[state.sel];
   if (!b) return;
   b.text = e.target.value;
+  renderLayers();
   draw();
   saveLocal();
 });
@@ -442,9 +532,8 @@ $('strokeWidth').addEventListener('input', (e) => applyStyle({ strokeW: Number(e
 $('shadow').addEventListener('change', (e) => applyStyle({ shadow: e.target.checked }));
 
 document.querySelectorAll('#alignSeg button').forEach((btn) => btn.addEventListener('click', () => {
-  const b = state.blocks[state.sel];
-  if (!b) return;
-  b.align = btn.dataset.align;
+  const targets = state.applyAll ? state.blocks : [state.blocks[state.sel]].filter(Boolean);
+  targets.forEach((b) => { b.align = btn.dataset.align; });
   syncPanel();
   draw();
   saveLocal();
@@ -463,12 +552,19 @@ $('delText').addEventListener('click', () => {
   saveLocal();
 });
 
+document.querySelectorAll('#weightSeg button').forEach((btn) => btn.addEventListener('click', () => {
+  applyStyle({ weight: Number(btn.dataset.weight) });
+}));
+document.querySelectorAll('[data-pos]').forEach((btn) => btn.addEventListener('click', () => positionAlign(btn.dataset.pos)));
+$('applyAll').addEventListener('change', (e) => { state.applyAll = e.target.checked; });
+
 PRESETS.forEach((p) => {
   const btn = document.createElement('button');
   btn.textContent = p.name;
   btn.style.color = p.fill;
   btn.style.webkitTextStroke = `1px ${p.stroke}`;
-  btn.addEventListener('click', () => applyStyle({ fill: p.fill, stroke: p.stroke, strokeW: p.strokeW, shadow: p.shadow }));
+  btn.style.fontWeight = p.weight;
+  btn.addEventListener('click', () => applyStyle({ fill: p.fill, stroke: p.stroke, strokeW: p.strokeW, weight: p.weight, shadow: p.shadow }));
   $('presets').appendChild(btn);
 });
 
@@ -495,7 +591,7 @@ $('aspect').addEventListener('change', (e) => {
 let lastExport = null;
 
 async function doExport() {
-  await document.fonts.load(`${FONT_WEIGHT} 100px ${FONT_FAMILY}`);
+  await fontsReady();
   const [W, H] = $('exportSize').value.split('x').map(Number);
   const type = $('exportFormat').value;
   const out = document.createElement('canvas');
@@ -545,7 +641,7 @@ function init() {
   syncPanel();
   resizeStage();
   window.addEventListener('resize', resizeStage);
-  document.fonts.load(`${FONT_WEIGHT} 100px ${FONT_FAMILY}`).then(draw, draw);
+  fontsReady().then(draw, draw);
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('./sw.js').catch(() => {});

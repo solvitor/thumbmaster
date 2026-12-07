@@ -1,11 +1,12 @@
 // Bump VERSION on every release, or installed copies keep serving the old files.
-const VERSION = 'tm-v1';
+const VERSION = 'tm-v2';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
   './manifest.json',
+  './fonts/Montserrat-Bold.woff',
   './fonts/Montserrat-Black.woff',
   './icons/icon-180.png',
   './icons/icon-192.png',

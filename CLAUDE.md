@@ -6,13 +6,15 @@ On-device YouTube thumbnail maker. Static PWA served by GitHub Pages from `main`
 - `index.html`, `styles.css`, `app.js`: the whole app (vanilla JS, Canvas 2D).
 - `sw.js`: cache-first service worker. **Bump `VERSION` on every change to any cached file**, or installed copies keep the old version.
 - `manifest.json`: all paths relative (site lives under `/thumbmaster/`).
-- `fonts/Montserrat-Black.woff`: static weight-900 instance of Montserrat (SIL OFL, `fonts/OFL.txt`).
+- `fonts/Montserrat-Bold.woff` (700) and `Montserrat-Black.woff` (900): static instances of Montserrat (SIL OFL, `fonts/OFL.txt`). Per-block `weight`.
 
 ## Design rules
 - One `render(ctx, W, H, ui)` used for both preview and export. Scene is resolution-independent:
   text `x,y` are normalized centers, `size` is a fraction of `min(W,H)`, background pan is a fraction of W/H.
 - Export renders on a fresh canvas at the target size (never upscale the preview).
 - Text: stroke pass for all lines (with shadow), then fill pass. `strokeW` is % of font px; stroke is centered.
+  Shadow must stay tight (blur ≈3% of font px); a large blur produced an unwanted dark halo.
+- Layer chips select blocks; Place buttons snap blocks to canvas edges/center; dragging snaps to other blocks' edges/centers. "Apply to all" applies style/align to every block.
 - Always `await document.fonts.load(...)` before export.
 - iOS: video element must be in the DOM, muted + playsinline, primed with play/pause before seeking.
   Canvas max ≈16.7 MP. Save via `navigator.share({files})` → "Save Image".
