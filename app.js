@@ -688,9 +688,30 @@ function setupUpdates() {
     navigator.serviceWorker.ready.then(ask);
     reg.update().catch(() => {});
     document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+    // Update: check for a new SW, wait until it is active (it takes over the cache), then reload.
+    // Reloading before activation left the old SW in control, so the footer still showed the old version.
     $('updateBtn').addEventListener('click', async () => {
-      $('updateBtn').textContent = 'Checking…';
-      try { await reg.update(); } catch (_) { /* offline */ }
+      const btn = $('updateBtn');
+      btn.disabled = true;
+      btn.textContent = 'Checking…';
+      try { await reg.update(); } catch (_) {
+        btn.textContent = 'Offline';
+        setTimeout(() => { btn.textContent = 'Update'; btn.disabled = false; }, 2000);
+        return;
+      }
+      const w = reg.installing || reg.waiting;
+      if (!w) {
+        btn.textContent = 'Up to date';
+        setTimeout(() => { btn.textContent = 'Update'; btn.disabled = false; }, 2000);
+        return;
+      }
+      btn.textContent = 'Updating…';
+      reloading = true;
+      await new Promise((res) => {
+        if (w.state === 'activated') return res();
+        w.addEventListener('statechange', () => { if (w.state === 'activated') res(); });
+        setTimeout(res, 10000);
+      });
       location.reload();
     });
   }).catch(() => { label.textContent = 'no SW'; });
