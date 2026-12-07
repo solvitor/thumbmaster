@@ -588,6 +588,7 @@ function syncPanel() {
   ta.value = n === 1 && b ? b.text : '';
   ta.placeholder = n > 1 ? 'Select single item to edit its text'
     : 'Select or add a text block';
+  $('clearText').hidden = ta.disabled || !ta.value;
   $('delText').disabled = n === 0;
   $('delText').textContent = n > 1 ? `Delete (${n})` : 'Delete';
   const src = b || state.style;
@@ -630,9 +631,17 @@ $('textInput').addEventListener('input', (e) => {
   const b = state.blocks[state.sel];
   if (!b || state.selected.size !== 1) return;
   b.text = e.target.value;
+  $('clearText').hidden = !b.text;
   renderLayers();
   draw();
   saveLocal();
+});
+$('clearText').addEventListener('pointerdown', (e) => e.preventDefault()); // keep keyboard focus
+$('clearText').addEventListener('click', () => {
+  const ta = $('textInput');
+  ta.value = '';
+  ta.dispatchEvent(new Event('input'));
+  ta.focus();
 });
 $('fillColor').addEventListener('input', (e) => applyStyle({ fill: e.target.value }));
 $('strokeColor').addEventListener('input', (e) => applyStyle({ stroke: e.target.value }));

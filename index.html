@@ -65,7 +65,10 @@
       </div>
       <button id="selectAll" class="btn">All / None</button>
     </div>
-    <textarea id="textInput" rows="2" placeholder="Select or add a text block" spellcheck="false"></textarea>
+    <div class="ta-wrap">
+      <textarea id="textInput" rows="2" placeholder="Select or add a text block" spellcheck="false"></textarea>
+      <button id="clearText" class="ta-clear" aria-label="Clear text" hidden>&times;</button>
+    </div>
     <div class="row">
       <div class="seg" id="weightSeg" role="group" aria-label="Weight">
         <button data-weight="700">Bold</button><button data-weight="900">Heavy</button>
