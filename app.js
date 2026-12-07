@@ -586,7 +586,7 @@ function syncPanel() {
   const ta = $('textInput');
   ta.disabled = n !== 1;
   ta.value = n === 1 && b ? b.text : '';
-  ta.placeholder = n > 1 ? 'Select only one item to edit its text'
+  ta.placeholder = n > 1 ? 'Select single item to edit its text'
     : 'Select or add a text block';
   $('delText').disabled = n === 0;
   $('delText').textContent = n > 1 ? `Delete (${n})` : 'Delete';
