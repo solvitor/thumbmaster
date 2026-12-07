@@ -47,16 +47,15 @@
     <div class="row">
       <button id="addText" class="btn">+ Text</button>
       <button id="delText" class="btn danger">Delete</button>
-      <span class="small">Align</span>
-      <div class="seg" id="alignSeg" role="group" aria-label="Horizontal alignment">
-        <button data-align="left">L</button><button data-align="center">C</button><button data-align="right">R</button>
-      </div>
+      <div id="layers" class="layers" aria-label="Text elements"></div>
     </div>
-    <div class="row layers" id="layers" aria-label="Text elements"></div>
     <div class="row">
-      <span class="small">Vertical</span>
-      <div class="seg" role="group" aria-label="Vertical position">
-        <button data-pos="top" title="Top">&#10514;</button><button data-pos="vcenter" title="Middle">&#8597;</button><button data-pos="bottom" title="Bottom">&#10515;</button>
+      <span class="small">Align</span>
+      <div class="seg icons" id="alignSeg" role="group" aria-label="Horizontal alignment">
+        <button data-align="left" title="Left"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 4h14M3 8h9M3 12h14M3 16h9"/></svg></button><button data-align="center" title="Center"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 4h14M5.5 8h9M3 12h14M5.5 16h9"/></svg></button><button data-align="right" title="Right"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 4h14M8 8h9M3 12h14M8 16h9"/></svg></button>
+      </div>
+      <div class="seg icons" role="group" aria-label="Vertical position">
+        <button data-pos="top" title="Top"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3h14"/><rect x="7" y="6" width="6" height="9" rx="1"/></svg></button><button data-pos="vcenter" title="Middle"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 10h3M14 10h3"/><rect x="7" y="5" width="6" height="10" rx="1"/></svg></button><button data-pos="bottom" title="Bottom"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 17h14"/><rect x="7" y="5" width="6" height="9" rx="1"/></svg></button>
       </div>
     </div>
     <div class="row">

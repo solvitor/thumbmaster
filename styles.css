@@ -108,7 +108,7 @@ dialog {
 dialog::backdrop { background: rgba(0,0,0,.7); }
 #exportPreview { max-width: 100%; max-height: 60vh; display: block; margin: 0 auto 8px; }
 
-.layers { gap: 6px; }
+.layers { display: contents; }
 .layer {
   font: inherit; font-size: 14px; color: var(--text); background: #2c2c2e;
   border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; cursor: pointer;
@@ -118,3 +118,4 @@ dialog::backdrop { background: rgba(0,0,0,.7); }
 
 .nudge button { min-width: 48px; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .footer { justify-content: space-between; margin-top: 12px; }
+.seg.icons button { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; padding: 8px 10px; }
