@@ -386,15 +386,26 @@ function snapGroup(g, dx, dy) {
 function positionAlign(where) {
   const W = canvas.width, H = canvas.height;
   const targets = selectedBlocks();
-  targets.forEach((b) => {
-    const { hw, hh } = halfSize(b, W, H);
-    if (where === 'left') { b.x = EDGE_MARGIN + hw; b.align = 'left'; }
-    if (where === 'hcenter') { b.x = 0.5; b.align = 'center'; }
-    if (where === 'right') { b.x = 1 - EDGE_MARGIN - hw; b.align = 'right'; }
-    if (where === 'top') b.y = EDGE_MARGIN * (W / H) + hh;
-    if (where === 'vcenter') b.y = 0.5;
-    if (where === 'bottom') b.y = 1 - EDGE_MARGIN * (W / H) - hh;
-  });
+  const my = EDGE_MARGIN * (W / H);
+  // Horizontal: each element is aligned (left edges / centers / right edges line up).
+  // Vertical: with several selected, the group moves as a unit, so spacing between elements is kept.
+  if (['top', 'vcenter', 'bottom'].includes(where) && targets.length > 1) {
+    const g = groupBox();
+    const dy = where === 'top' ? my - g.t
+      : where === 'bottom' ? (1 - my) - g.b
+      : 0.5 - (g.t + g.b) / 2;
+    targets.forEach((b) => { b.y += dy; });
+  } else {
+    targets.forEach((b) => {
+      const { hw, hh } = halfSize(b, W, H);
+      if (where === 'left') { b.x = EDGE_MARGIN + hw; b.align = 'left'; }
+      if (where === 'hcenter') { b.x = 0.5; b.align = 'center'; }
+      if (where === 'right') { b.x = 1 - EDGE_MARGIN - hw; b.align = 'right'; }
+      if (where === 'top') b.y = my + hh;
+      if (where === 'vcenter') b.y = 0.5;
+      if (where === 'bottom') b.y = 1 - my - hh;
+    });
+  }
   syncPanel();
   draw();
   saveLocal();
