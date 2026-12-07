@@ -462,11 +462,12 @@ canvas.addEventListener('pointerdown', (e) => {
     state.sel = i;
     syncPanel();
     const idx = [...state.selected];
-    gesture = { mode: 'moveAll', p0: p, idx, start: idx.map((k) => ({ x: state.blocks[k].x, y: state.blocks[k].y })), box: groupBox() };
+    gesture = { mode: 'moveAll', p0: p, tap: i, moved: false, idx, start: idx.map((k) => ({ x: state.blocks[k].x, y: state.blocks[k].y })), box: groupBox() };
   } else if (i >= 0) {
+    const wasOnly = state.selected.size === 1 && state.selected.has(i);
     select(i);
     const b = state.blocks[i];
-    gesture = { mode: 'move', dx: b.x - p.x / canvas.width, dy: b.y - p.y / canvas.height };
+    gesture = { mode: 'move', p0: p, tap: i, wasOnly, moved: false, dx: b.x - p.x / canvas.width, dy: b.y - p.y / canvas.height };
   } else {
     select(-1);
     gesture = { mode: 'pan', last: p };
@@ -482,6 +483,9 @@ canvas.addEventListener('pointermove', (e) => {
 
   switch (gesture.mode) {
     case 'moveAll': {
+      // Ignore tiny movement so a tap stays a tap (see endPointer).
+      if (!gesture.moved && Math.hypot(p.x - gesture.p0.x, p.y - gesture.p0.y) < 8 * (window.devicePixelRatio || 1)) return;
+      gesture.moved = true;
       let dx = (p.x - gesture.p0.x) / W, dy = (p.y - gesture.p0.y) / H;
       const g = gesture.box;
       // keep the group on canvas
@@ -493,6 +497,8 @@ canvas.addEventListener('pointermove', (e) => {
       break;
     }
     case 'move': {
+      if (!gesture.moved && Math.hypot(p.x - gesture.p0.x, p.y - gesture.p0.y) < 8 * (window.devicePixelRatio || 1)) return;
+      gesture.moved = true;
       const nx = Math.min(1, Math.max(0, p.x / W + gesture.dx));
       const ny = Math.min(1, Math.max(0, p.y / H + gesture.dy));
       const s = snapMove(state.sel, nx, ny, W, H);
@@ -524,6 +530,10 @@ canvas.addEventListener('pointermove', (e) => {
 
 function endPointer(e) {
   pointers.delete(e.pointerId);
+  // Tap (no drag) on an element of a multi-selection: select just that one so its text can be edited.
+  if (pointers.size === 0 && gesture && gesture.mode === 'moveAll' && !gesture.moved) select(gesture.tap);
+  // Tap (no drag) on the element that was already the only selection: deselect it.
+  if (pointers.size === 0 && gesture && gesture.mode === 'move' && !gesture.moved && gesture.wasOnly) select(-1);
   if (pointers.size === 0) { gesture = null; state.guides = []; draw(); saveLocal(); }
   else if (gesture && gesture.mode.startsWith('pinch')) gesture = null; // avoid jump when one finger lifts
 }
@@ -576,7 +586,7 @@ function syncPanel() {
   const ta = $('textInput');
   ta.disabled = n !== 1;
   ta.value = n === 1 && b ? b.text : '';
-  ta.placeholder = n > 1 ? `${n} selected: style, align, nudge and drag apply to all. Tap one on the canvas to edit its text.`
+  ta.placeholder = n > 1 ? `${n} selected: style, align, nudge and drag apply to all. Tap one on the canvas (without dragging) to edit its text.`
     : 'Select or add a text block';
   $('delText').disabled = n === 0;
   $('delText').textContent = n > 1 ? `Delete (${n})` : 'Delete';
