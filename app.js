@@ -531,12 +531,9 @@ $('strokeColor').addEventListener('input', (e) => applyStyle({ stroke: e.target.
 $('strokeWidth').addEventListener('input', (e) => applyStyle({ strokeW: Number(e.target.value) }));
 $('shadow').addEventListener('change', (e) => applyStyle({ shadow: e.target.checked }));
 
+// L/C/R: align lines AND move the element to the canvas left margin / center / right margin.
 document.querySelectorAll('#alignSeg button').forEach((btn) => btn.addEventListener('click', () => {
-  const targets = state.applyAll ? state.blocks : [state.blocks[state.sel]].filter(Boolean);
-  targets.forEach((b) => { b.align = btn.dataset.align; });
-  syncPanel();
-  draw();
-  saveLocal();
+  positionAlign({ left: 'left', center: 'hcenter', right: 'right' }[btn.dataset.align]);
 }));
 
 $('addText').addEventListener('click', () => {

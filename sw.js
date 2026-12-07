@@ -1,5 +1,5 @@
 // Bump VERSION on every release, or installed copies keep serving the old files.
-const VERSION = 'tm-v2';
+const VERSION = 'tm-v3';
 const ASSETS = [
   './',
   './index.html',
