@@ -16,6 +16,9 @@ On-device YouTube thumbnail maker. Static PWA served by GitHub Pages from `main`
   Outline and shadow do NOT scale with text size (user found that too heavy): `strokeW` = visible outline px at a
   720-px short side, scaled only by canvas size. Shadow is tight (offset 2–3, blur 3 at 720) and off by default.
 - Element chips (inline after +Text/Delete, wrapping) select blocks; Align row = icon buttons; L/C/R align lines and move the block to the left margin/center/right margin; vertical buttons place top/middle/bottom (multi-select: group moves as a unit, spacing kept); dragging snaps to other blocks' edges/centers. Nudge arrows move 1px@1280 per tap (hold repeats/accelerates). Multi-select: chips toggle (checkbox behavior) into `state.selected`; `state.sel` is the primary (textarea/resize). Canvas tap selects one; dragging a member of a multi-selection moves the group; tapping (no drag, <8px) a member selects just it; tapping the sole selected element deselects it; tapping empty canvas deselects all (snaps to canvas center/margins). Style/align/nudge/delete act on all selected. "All / None" button.
+- Persistence: blocks/style/aspect/zoom/pan in localStorage (`tm.v3`); background in IndexedDB (`thumbmaster`/`kv`/`bg`):
+  photo = original file, video = current frame as JPEG 0.95 (debounced after seek). Restored on launch/update.
+- Emptying an element's text and leaving the text box (blur) deletes that element.
 - Always `await document.fonts.load(...)` before export.
 - iOS: video element must be in the DOM, muted + playsinline, primed with play/pause before seeking.
   Canvas max ≈16.7 MP. Save via `navigator.share({files})` → "Save Image".

@@ -46,6 +46,7 @@ function saveLocal() {
     localStorage.setItem('tm.v3', JSON.stringify({
       aspect: state.aspect, style: state.style,
       blocks: state.blocks.map(({ bbox, ...b }) => b),
+      zoom: state.zoom, panX: state.panX, panY: state.panY,
     }));
   } catch (_) { /* storage unavailable */ }
 }
@@ -55,9 +56,69 @@ function loadLocal() {
     if (!d) return false;
     if (d.aspect && EXPORT_SIZES[d.aspect]) state.aspect = d.aspect;
     if (d.style) state.style = { ...state.style, ...d.style };
-    if (Array.isArray(d.blocks) && d.blocks.length) state.blocks = d.blocks;
+    if (Array.isArray(d.blocks)) state.blocks = d.blocks;
+    if (typeof d.zoom === 'number') { state.zoom = d.zoom; state.panX = d.panX || 0; state.panY = d.panY || 0; }
     return true;
   } catch (_) { return false; }
+}
+
+/* ---------- background persistence (IndexedDB) ----------
+   The background survives reloads/updates: photos are stored as the original file;
+   for video, the current frame is stored as a still (the video itself is too big to keep). */
+function idb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('thumbmaster', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function idbSet(key, val) {
+  try {
+    const db = await idb();
+    await new Promise((res, rej) => {
+      const tx = db.transaction('kv', 'readwrite');
+      tx.objectStore('kv').put(val, key);
+      tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+    });
+    db.close();
+  } catch (_) { /* storage unavailable or full */ }
+}
+async function idbGet(key) {
+  try {
+    const db = await idb();
+    const v = await new Promise((res, rej) => {
+      const r = db.transaction('kv').objectStore('kv').get(key);
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+    db.close();
+    return v;
+  } catch (_) { return null; }
+}
+
+let frameSaveTimer = null;
+function saveVideoFrameSoon() {
+  clearTimeout(frameSaveTimer);
+  frameSaveTimer = setTimeout(() => {
+    const v = state.video;
+    if (!v || !v.videoWidth) return;
+    const c = document.createElement('canvas');
+    c.width = v.videoWidth; c.height = v.videoHeight;
+    c.getContext('2d').drawImage(v, 0, 0);
+    c.toBlob((blob) => { if (blob && state.video === v) idbSet('bg', blob); }, 'image/jpeg', 0.95);
+  }, 700);
+}
+
+async function restoreBackground() {
+  const blob = await idbGet('bg');
+  if (!blob) return;
+  try {
+    const img = await createImageBitmap(blob);
+    if (state.bg) return; // user already opened something
+    state.bg = img; state.bgW = img.width; state.bgH = img.height;
+    $('emptyHint').hidden = true;
+    draw();
+  } catch (_) { /* unreadable; ignore */ }
 }
 
 function newBlock(text, x, y, size) {
@@ -236,6 +297,7 @@ async function loadImage(file) {
   state.bg = img;
   state.bgW = img.width || img.naturalWidth;
   state.bgH = img.height || img.naturalHeight;
+  idbSet('bg', file);
 }
 
 let pendingSeek = null;
@@ -279,6 +341,7 @@ async function loadVideo(file) {
   v.addEventListener('seeked', () => {
     $('timeLabel').textContent = `${fmtTime(v.currentTime)} / ${fmtTime(v.duration)}`;
     draw();
+    saveVideoFrameSoon();
     if (pendingSeek !== null) { const t = pendingSeek; pendingSeek = null; v.currentTime = t; }
   });
 
@@ -298,6 +361,7 @@ $('file').addEventListener('change', async (e) => {
     if (file.type.startsWith('video/') || /\.(mov|mp4|m4v|insv)$/i.test(file.name)) await loadVideo(file);
     else await loadImage(file);
     state.zoom = 1; state.panX = 0; state.panY = 0;
+    saveLocal();
     $('emptyHint').hidden = true;
     draw();
   } catch (err) {
@@ -548,6 +612,7 @@ canvas.addEventListener('wheel', (e) => {
   if (b && (e.shiftKey || e.altKey)) b.size = Math.min(0.6, Math.max(0.02, b.size * k));
   else state.zoom = Math.min(6, Math.max(1, state.zoom * k));
   draw();
+  saveLocal();
 }, { passive: false });
 
 canvas.addEventListener('dblclick', () => { if (state.sel >= 0) $('textInput').focus(); });
@@ -634,6 +699,15 @@ $('textInput').addEventListener('input', (e) => {
   $('clearText').hidden = !b.text;
   renderLayers();
   draw();
+  saveLocal();
+});
+// Leaving the text box with it empty (iOS keyboard Done, or tapping elsewhere) removes that element.
+$('textInput').addEventListener('blur', () => {
+  const i = state.sel;
+  const b = state.blocks[i];
+  if (state.selected.size !== 1 || !b || b.text.trim() !== '') return;
+  state.blocks.splice(i, 1);
+  select(-1);
   saveLocal();
 });
 $('clearText').addEventListener('pointerdown', (e) => e.preventDefault()); // keep keyboard focus
@@ -778,7 +852,7 @@ $('closeExport').addEventListener('click', () => $('exportDialog').close());
 
 /* ---------- init ---------- */
 function init() {
-  if (!loadLocal()) {
+  if (!loadLocal() || !state.blocks.length) {
     state.blocks = [
       newBlock('Title', 0.5, 0.18, 0.15),
       newBlock('Subtitle', 0.5, 0.82, 0.12),
@@ -792,6 +866,7 @@ function init() {
   fontsReady().then(draw, draw);
 
   setupUpdates();
+  restoreBackground();
 }
 
 /* ---------- updates ---------- */
