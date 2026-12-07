@@ -14,7 +14,7 @@ On-device YouTube thumbnail maker. Static PWA served by GitHub Pages from `main`
 - Export renders on a fresh canvas at the target size (never upscale the preview).
 - Text: stroke pass for all lines (with shadow), then fill pass. `strokeW` is % of font px; stroke is centered.
   Shadow must stay tight (blur ≈3% of font px); a large blur produced an unwanted dark halo.
-- Element chips (inline after +Text/Delete, wrapping) select blocks; Align row = icon buttons; L/C/R align lines and move the block to the left margin/center/right margin; vertical buttons place top/middle/bottom; dragging snaps to other blocks' edges/centers. Nudge arrows move 1px@1280 per tap (hold repeats/accelerates). "Apply to all" applies style/align to every block.
+- Element chips (inline after +Text/Delete, wrapping) select blocks; Align row = icon buttons; L/C/R align lines and move the block to the left margin/center/right margin; vertical buttons place top/middle/bottom; dragging snaps to other blocks' edges/centers. Nudge arrows move 1px@1280 per tap (hold repeats/accelerates). "Select all" (state.applyAll) makes drag move all blocks together (group snaps to canvas center/margins) and applies style/align/nudge to every block.
 - Always `await document.fonts.load(...)` before export.
 - iOS: video element must be in the DOM, muted + playsinline, primed with play/pause before seeking.
   Canvas max ≈16.7 MP. Save via `navigator.share({files})` → "Save Image".

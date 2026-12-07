@@ -150,6 +150,14 @@ function render(c, W, H, ui) {
     });
     c.stroke();
   }
+  if (ui && state.applyAll) {
+    const d = window.devicePixelRatio || 1;
+    c.setLineDash([6 * d, 4 * d]);
+    c.lineWidth = 2 * d;
+    c.strokeStyle = '#ffd60a';
+    state.blocks.forEach((b) => { if (b.bbox) c.strokeRect(b.bbox.x, b.bbox.y, b.bbox.w, b.bbox.h); });
+    c.setLineDash([]);
+  }
   if (ui && state.sel >= 0 && state.blocks[state.sel]) {
     const { x, y, w, h } = state.blocks[state.sel].bbox;
     const d = window.devicePixelRatio || 1;
@@ -338,6 +346,38 @@ function snapMove(i, x, y, W, H) {
   return { x, y, guides };
 }
 
+// Normalized bounding box of all blocks (from last preview render).
+function groupBox() {
+  const W = canvas.width, H = canvas.height;
+  let l = 1, t = 1, r = 0, b = 0;
+  state.blocks.forEach((o) => {
+    if (!o.bbox) return;
+    l = Math.min(l, o.bbox.x / W); t = Math.min(t, o.bbox.y / H);
+    r = Math.max(r, (o.bbox.x + o.bbox.w) / W); b = Math.max(b, (o.bbox.y + o.bbox.h) / H);
+  });
+  return { l, t, r, b };
+}
+
+// Snap the whole group's edges/center to canvas center and margins.
+function snapGroup(g, dx, dy) {
+  const guides = [];
+  const W = canvas.width, H = canvas.height;
+  const my = EDGE_MARGIN * (W / H);
+  const pick = (vals, targets) => {
+    let r = null;
+    vals.forEach((v) => targets.forEach((t) => {
+      const d = Math.abs(v - t);
+      if (d < SNAP && (!r || d < r.d)) r = { d, delta: t - v, g: t };
+    }));
+    return r;
+  };
+  const sx = pick([g.l + dx, (g.l + g.r) / 2 + dx, g.r + dx], [EDGE_MARGIN, 0.5, 1 - EDGE_MARGIN]);
+  const sy = pick([g.t + dy, (g.t + g.b) / 2 + dy, g.b + dy], [my, 0.5, 1 - my]);
+  if (sx) { dx += sx.delta; guides.push({ axis: 'x', v: sx.g }); }
+  if (sy) { dy += sy.delta; guides.push({ axis: 'y', v: sy.g }); }
+  return { dx, dy, guides };
+}
+
 // Place block(s) against canvas edges/center. Horizontal also sets line alignment to match.
 function positionAlign(where) {
   const W = canvas.width, H = canvas.height;
@@ -402,12 +442,16 @@ canvas.addEventListener('pointerdown', (e) => {
     return;
   }
   const i = hitBlock(p);
-  if (i >= 0) {
+  if (i >= 0 && state.applyAll) {
+    // Select all: dragging any element moves every element together.
+    select(i);
+    gesture = { mode: 'moveAll', p0: p, start: state.blocks.map((b) => ({ x: b.x, y: b.y })), box: groupBox() };
+  } else if (i >= 0) {
     select(i);
     const b = state.blocks[i];
     gesture = { mode: 'move', dx: b.x - p.x / canvas.width, dy: b.y - p.y / canvas.height };
   } else {
-    select(-1);
+    if (!state.applyAll) select(-1);
     gesture = { mode: 'pan', last: p };
   }
 });
@@ -420,6 +464,17 @@ canvas.addEventListener('pointermove', (e) => {
   const b = state.blocks[state.sel];
 
   switch (gesture.mode) {
+    case 'moveAll': {
+      let dx = (p.x - gesture.p0.x) / W, dy = (p.y - gesture.p0.y) / H;
+      const g = gesture.box;
+      // keep the group on canvas
+      dx = Math.min(1 - g.r, Math.max(-g.l, dx));
+      dy = Math.min(1 - g.b, Math.max(-g.t, dy));
+      const s = snapGroup(g, dx, dy);
+      state.guides = s.guides;
+      state.blocks.forEach((blk, k) => { blk.x = gesture.start[k].x + s.dx; blk.y = gesture.start[k].y + s.dy; });
+      break;
+    }
     case 'move': {
       const nx = Math.min(1, Math.max(0, p.x / W + gesture.dx));
       const ny = Math.min(1, Math.max(0, p.y / H + gesture.dy));
@@ -502,7 +557,7 @@ function renderLayers() {
   box.innerHTML = '';
   state.blocks.forEach((b, i) => {
     const btn = document.createElement('button');
-    btn.className = 'layer' + (i === state.sel ? ' on' : '');
+    btn.className = 'layer' + (state.applyAll || i === state.sel ? ' on' : '');
     btn.textContent = (b.text || '').split('\n')[0].trim() || '(empty)';
     btn.addEventListener('click', () => select(i));
     box.appendChild(btn);
@@ -578,7 +633,7 @@ document.querySelectorAll('[data-nudge]').forEach((btn) => {
 });
 
 document.querySelectorAll('[data-pos]').forEach((btn) => btn.addEventListener('click', () => positionAlign(btn.dataset.pos)));
-$('applyAll').addEventListener('change', (e) => { state.applyAll = e.target.checked; });
+$('applyAll').addEventListener('change', (e) => { state.applyAll = e.target.checked; renderLayers(); draw(); });
 
 PRESETS.forEach((p) => {
   const btn = document.createElement('button');
