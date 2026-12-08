@@ -661,7 +661,7 @@ function syncPanel() {
   $('strokeColor').value = src.stroke;
   $('strokeWidth').value = src.strokeW;
   $('strokeVal').textContent = `${src.strokeW} px`;
-  $('shadow').checked = !!src.shadow;
+  syncSwatches(src);
   document.querySelectorAll('#alignSeg button').forEach((btn) => {
     btn.classList.toggle('on', has && btn.dataset.align === b.align);
   });
@@ -718,6 +718,35 @@ $('clearText').addEventListener('click', () => {
   ta.dispatchEvent(new Event('input'));
   ta.focus();
 });
+// Color swatches: one tap applies. Last (rainbow) swatch opens the system picker for anything else.
+const SWATCHES = ['#fff200', '#ffffff', '#000000', '#ff3b30', '#ff9500', '#34c759', '#00c7ff', '#1e3a8a'];
+function buildSwatches(boxId, prop) {
+  const box = $(boxId);
+  SWATCHES.forEach((col) => {
+    const b = document.createElement('button');
+    b.className = 'swatch';
+    b.style.background = col;
+    b.dataset.color = col;
+    b.setAttribute('aria-label', col);
+    b.addEventListener('click', () => applyStyle({ [prop]: col }));
+    box.appendChild(b);
+  });
+}
+function syncSwatches(src) {
+  [['fillSwatches', 'fillColor', src.fill], ['strokeSwatches', 'strokeColor', src.stroke]].forEach(([boxId, customId, val]) => {
+    const v = (val || '').toLowerCase();
+    let hit = false;
+    $(boxId).querySelectorAll('.swatch').forEach((b) => {
+      const on = b.dataset.color === v;
+      b.classList.toggle('on', on);
+      hit = hit || on;
+    });
+    $(customId).classList.toggle('on', !hit);
+  });
+}
+buildSwatches('fillSwatches', 'fill');
+buildSwatches('strokeSwatches', 'stroke');
+
 $('fillColor').addEventListener('input', (e) => applyStyle({ fill: e.target.value }));
 $('strokeColor').addEventListener('input', (e) => applyStyle({ stroke: e.target.value }));
 // Back to the default look (yellow fill, black 6 px outline, Heavy, no shadow) for the selected element(s).
@@ -729,7 +758,6 @@ $('strokeWidth').addEventListener('input', (e) => {
   $('strokeVal').textContent = `${e.target.value} px`;
   applyStyle({ strokeW: Number(e.target.value) });
 });
-$('shadow').addEventListener('change', (e) => applyStyle({ shadow: e.target.checked }));
 
 // L/C/R: align lines AND move the element to the canvas left margin / center / right margin.
 document.querySelectorAll('#alignSeg button').forEach((btn) => btn.addEventListener('click', () => {
