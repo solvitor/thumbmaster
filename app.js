@@ -804,7 +804,8 @@ function syncThemes(src) {
   const active = themeOf(src);
   if (active === 'custom' && !customOpen) customOpen = true;
   document.querySelectorAll('#themes .theme').forEach((b) => b.classList.toggle('on', b.dataset.theme === active));
-  $('customRows').hidden = !(customOpen && active === 'custom');
+  // Custom color rows only while something is selected and the Custom theme is active.
+  $('customRows').hidden = !(state.selected.size > 0 && customOpen && active === 'custom');
   [['fillSwatches', 'fillColor', src.fill], ['strokeSwatches', 'strokeColor', src.stroke]].forEach(([boxId, inputId, val]) => {
     const v = (val || '').toLowerCase();
     let hit = false;

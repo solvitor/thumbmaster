@@ -25,7 +25,7 @@ On-device YouTube thumbnail maker. Static PWA served by GitHub Pages from `main`
   photo = original file, video = current frame as JPEG 0.95 (debounced after seek). Restored on launch/update.
 - Emptying an element's text and leaving the text box (blur) deletes that element.
 - Colors: theme chips ("Aa" previews drawn on canvas): Yellow/Black (default), White/Black, Black/White, + one
-  Custom slot (dashed). Custom reveals Fill/Outline swatch rows (8 colors + rainbow = native picker); edits update
+  Custom slot (dashed). Custom reveals Fill/Outline swatch rows (only while something is selected) (8 colors + rainbow = native picker); edits update
   `state.customTheme` (persisted) and the selection. User found per-color swatches cluttered and the iOS picker confusing.
 - Always `await document.fonts.load(...)` before export.
 - iOS: video element must be in the DOM, muted + playsinline, primed with play/pause before seeking.
