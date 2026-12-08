@@ -660,6 +660,7 @@ function syncPanel() {
   $('fillColor').value = src.fill;
   $('strokeColor').value = src.stroke;
   $('strokeWidth').value = src.strokeW;
+  $('strokeVal').textContent = `${src.strokeW} px`;
   $('shadow').checked = !!src.shadow;
   document.querySelectorAll('#alignSeg button').forEach((btn) => {
     btn.classList.toggle('on', has && btn.dataset.align === b.align);
@@ -719,7 +720,10 @@ $('clearText').addEventListener('click', () => {
 });
 $('fillColor').addEventListener('input', (e) => applyStyle({ fill: e.target.value }));
 $('strokeColor').addEventListener('input', (e) => applyStyle({ stroke: e.target.value }));
-$('strokeWidth').addEventListener('input', (e) => applyStyle({ strokeW: Number(e.target.value) }));
+$('strokeWidth').addEventListener('input', (e) => {
+  $('strokeVal').textContent = `${e.target.value} px`;
+  applyStyle({ strokeW: Number(e.target.value) });
+});
 $('shadow').addEventListener('change', (e) => applyStyle({ shadow: e.target.checked }));
 
 // L/C/R: align lines AND move the element to the canvas left margin / center / right margin.
@@ -780,15 +784,6 @@ $('selectAll').addEventListener('click', () => {
   }
 });
 
-PRESETS.forEach((p) => {
-  const btn = document.createElement('button');
-  btn.textContent = p.name;
-  btn.style.color = p.fill;
-  btn.style.webkitTextStroke = `1px ${p.stroke}`;
-  btn.style.fontWeight = p.weight;
-  btn.addEventListener('click', () => applyStyle({ fill: p.fill, stroke: p.stroke, strokeW: p.strokeW, weight: p.weight, shadow: p.shadow }));
-  $('presets').appendChild(btn);
-});
 
 /* ---------- aspect / export ---------- */
 $('aspect').addEventListener('change', (e) => {
