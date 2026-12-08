@@ -75,15 +75,21 @@
       </div>
       <button id="resetStyle" class="btn" title="Yellow, black 6 px outline, Heavy">Reset</button>
     </div>
-    <div class="row swatch-row">
-      <span class="small lbl">Fill</span>
-      <div class="swatches" id="fillSwatches" data-prop="fill"></div>
-      <input id="fillColor" class="swatch custom" type="color" value="#fff200" aria-label="Custom fill color">
+    <div class="row">
+      <span class="small lbl">Colors</span>
+      <div class="themes" id="themes" role="group" aria-label="Color theme"></div>
     </div>
-    <div class="row swatch-row">
-      <span class="small lbl">Outline</span>
-      <div class="swatches" id="strokeSwatches" data-prop="stroke"></div>
-      <input id="strokeColor" class="swatch custom" type="color" value="#000000" aria-label="Custom outline color">
+    <div id="customRows" hidden>
+      <div class="row swatch-row">
+        <span class="small lbl">Fill</span>
+        <div class="swatches" id="fillSwatches"></div>
+        <input id="fillColor" class="swatch custom" type="color" value="#ff9500" aria-label="Other fill color">
+      </div>
+      <div class="row swatch-row">
+        <span class="small lbl">Outline</span>
+        <div class="swatches" id="strokeSwatches"></div>
+        <input id="strokeColor" class="swatch custom" type="color" value="#000000" aria-label="Other outline color">
+      </div>
     </div>
     <div class="row">
       <span class="small lbl">Width</span>

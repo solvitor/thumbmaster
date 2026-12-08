@@ -37,6 +37,7 @@ const state = {
   sel: -1,
   style: { ...PRESETS[0] },    // default style for new blocks
   guides: [],                  // snap guides shown while dragging: {axis:'x'|'y', v}
+  customTheme: { fill: '#ff9500', stroke: '#000000' },  // the one user-editable color theme
   selected: new Set(),         // indices of selected blocks (multi-select); state.sel = primary (edited/resized)
 };
 
@@ -46,7 +47,7 @@ function saveLocal() {
     localStorage.setItem('tm.v3', JSON.stringify({
       aspect: state.aspect, style: state.style,
       blocks: state.blocks.map(({ bbox, ...b }) => b),
-      zoom: state.zoom, panX: state.panX, panY: state.panY,
+      zoom: state.zoom, panX: state.panX, panY: state.panY, customTheme: state.customTheme,
     }));
   } catch (_) { /* storage unavailable */ }
 }
@@ -57,6 +58,7 @@ function loadLocal() {
     if (d.aspect && EXPORT_SIZES[d.aspect]) state.aspect = d.aspect;
     if (d.style) state.style = { ...state.style, ...d.style };
     if (Array.isArray(d.blocks)) state.blocks = d.blocks;
+    if (d.customTheme && d.customTheme.fill) state.customTheme = d.customTheme;
     if (typeof d.zoom === 'number') { state.zoom = d.zoom; state.panX = d.panX || 0; state.panY = d.panY || 0; }
     return true;
   } catch (_) { return false; }
@@ -661,7 +663,7 @@ function syncPanel() {
   $('strokeColor').value = src.stroke;
   $('strokeWidth').value = src.strokeW;
   $('strokeVal').textContent = `${src.strokeW} px`;
-  syncSwatches(src);
+  syncThemes(src);
   document.querySelectorAll('#alignSeg button').forEach((btn) => {
     btn.classList.toggle('on', has && btn.dataset.align === b.align);
   });
@@ -718,8 +720,65 @@ $('clearText').addEventListener('click', () => {
   ta.dispatchEvent(new Event('input'));
   ta.focus();
 });
-// Color swatches: one tap applies. Last (rainbow) swatch opens the system picker for anything else.
+// Color themes: 3 fixed fill/outline pairs + 1 Custom slot. Custom reveals swatch rows (and the
+// system picker via the rainbow swatch); edits there update the Custom theme and the selection.
+const THEMES = [
+  { id: 'yellow', fill: '#fff200', stroke: '#000000' },
+  { id: 'white', fill: '#ffffff', stroke: '#000000' },
+  { id: 'black', fill: '#000000', stroke: '#ffffff' },
+];
 const SWATCHES = ['#fff200', '#ffffff', '#000000', '#ff3b30', '#ff9500', '#34c759', '#00c7ff', '#1e3a8a'];
+let customOpen = false;
+
+function themeOf(src) {
+  const f = (src.fill || '').toLowerCase(), k = (src.stroke || '').toLowerCase();
+  const t = THEMES.find((x) => x.fill === f && x.stroke === k);
+  return t ? t.id : 'custom';
+}
+
+function drawThemeChip(cv, fill, stroke) {
+  const d = window.devicePixelRatio || 1;
+  const w = 56, h = 36;
+  cv.width = w * d; cv.height = h * d;
+  cv.style.width = `${w}px`; cv.style.height = `${h}px`;
+  const c = cv.getContext('2d');
+  c.scale(d, d);
+  c.clearRect(0, 0, w, h);
+  c.font = `900 22px ${FONT_FAMILY}`;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.lineJoin = 'round';
+  c.lineWidth = 4;
+  c.strokeStyle = stroke;
+  c.strokeText('Aa', w / 2, h / 2 + 1);
+  c.fillStyle = fill;
+  c.fillText('Aa', w / 2, h / 2 + 1);
+}
+
+function buildThemes() {
+  const box = $('themes');
+  box.innerHTML = '';
+  [...THEMES, { id: 'custom', ...state.customTheme }].forEach((t) => {
+    const b = document.createElement('button');
+    b.className = 'theme' + (t.id === 'custom' ? ' custom' : '');
+    b.dataset.theme = t.id;
+    b.setAttribute('aria-label', t.id === 'custom' ? 'Custom colors' : `${t.id} theme`);
+    const cv = document.createElement('canvas');
+    drawThemeChip(cv, t.fill, t.stroke);
+    b.appendChild(cv);
+    b.addEventListener('click', () => {
+      if (t.id === 'custom') {
+        customOpen = true;
+        applyStyle({ fill: state.customTheme.fill, stroke: state.customTheme.stroke });
+      } else {
+        customOpen = false;
+        applyStyle({ fill: t.fill, stroke: t.stroke });
+      }
+    });
+    box.appendChild(b);
+  });
+}
+
 function buildSwatches(boxId, prop) {
   const box = $(boxId);
   SWATCHES.forEach((col) => {
@@ -728,12 +787,25 @@ function buildSwatches(boxId, prop) {
     b.style.background = col;
     b.dataset.color = col;
     b.setAttribute('aria-label', col);
-    b.addEventListener('click', () => applyStyle({ [prop]: col }));
+    b.addEventListener('click', () => setCustom(prop, col));
     box.appendChild(b);
   });
 }
-function syncSwatches(src) {
-  [['fillSwatches', 'fillColor', src.fill], ['strokeSwatches', 'strokeColor', src.stroke]].forEach(([boxId, customId, val]) => {
+
+function setCustom(prop, col) {
+  state.customTheme = { ...state.customTheme, [prop]: col };
+  customOpen = true;
+  const chip = document.querySelector('.theme.custom canvas');
+  if (chip) drawThemeChip(chip, state.customTheme.fill, state.customTheme.stroke);
+  applyStyle({ [prop]: col });
+}
+
+function syncThemes(src) {
+  const active = themeOf(src);
+  if (active === 'custom' && !customOpen) customOpen = true;
+  document.querySelectorAll('#themes .theme').forEach((b) => b.classList.toggle('on', b.dataset.theme === active));
+  $('customRows').hidden = !(customOpen && active === 'custom');
+  [['fillSwatches', 'fillColor', src.fill], ['strokeSwatches', 'strokeColor', src.stroke]].forEach(([boxId, inputId, val]) => {
     const v = (val || '').toLowerCase();
     let hit = false;
     $(boxId).querySelectorAll('.swatch').forEach((b) => {
@@ -741,17 +813,22 @@ function syncSwatches(src) {
       b.classList.toggle('on', on);
       hit = hit || on;
     });
-    $(customId).classList.toggle('on', !hit);
+    $(inputId).classList.toggle('on', !hit);
+    $(inputId).value = val;
   });
 }
+
+buildThemes();
 buildSwatches('fillSwatches', 'fill');
 buildSwatches('strokeSwatches', 'stroke');
+fontsReady().then(buildThemes).then(() => syncPanel());
 
-$('fillColor').addEventListener('input', (e) => applyStyle({ fill: e.target.value }));
-$('strokeColor').addEventListener('input', (e) => applyStyle({ stroke: e.target.value }));
+$('fillColor').addEventListener('input', (e) => setCustom('fill', e.target.value));
+$('strokeColor').addEventListener('input', (e) => setCustom('stroke', e.target.value));
 // Back to the default look (yellow fill, black 6 px outline, Heavy, no shadow) for the selected element(s).
 $('resetStyle').addEventListener('click', () => {
   const d = PRESETS[0];
+  customOpen = false;
   applyStyle({ fill: d.fill, stroke: d.stroke, strokeW: d.strokeW, weight: d.weight, shadow: d.shadow });
 });
 $('strokeWidth').addEventListener('input', (e) => {

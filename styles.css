@@ -143,3 +143,14 @@ input.swatch.custom {
 input.swatch.custom::-webkit-color-swatch-wrapper { padding: 0; }
 input.swatch.custom::-webkit-color-swatch { border: none; opacity: 0; }
 .grow-range { flex: 1; min-width: 120px; }
+
+.themes { display: flex; gap: 8px; flex-wrap: wrap; }
+.theme {
+  padding: 2px; border-radius: 10px; border: 2px solid var(--line); background: #3a3a3c; cursor: pointer;
+  display: inline-flex; touch-action: manipulation;
+}
+.theme canvas { display: block; }
+.theme.custom { border-style: dashed; }
+.theme.on { border-color: var(--accent); border-style: solid; box-shadow: 0 0 0 1px var(--accent); }
+#customRows { display: flex; flex-direction: column; gap: 10px; }
+#customRows[hidden] { display: none !important; }
