@@ -1,12 +1,15 @@
 # ThumbMaster
 
-On-device thumbnail maker (PWA). Open a photo or video, scrub to a frame, add outlined text, export at 16:9 / 9:16 / 1:1 / 4:5.
+On-device YouTube thumbnail maker (PWA). Nothing is uploaded.
 
-**Use:** https://solvitor.github.io/thumbmaster/ → in Safari, Share → Add to Home Screen.
+**Use:** https://tm.frm.to → on iPhone, Safari → Share → Add to Home Screen.
 
-- Drag text to move; drag the yellow corner dot, or pinch, to resize.
-- Drag the background to pan; pinch (or mouse wheel) to zoom.
-- Double-click text (desktop) to edit; Shift+wheel resizes selected text.
-- Export → Save / Share → Save Image puts it in Photos.
+- Open a photo, or a video and scrub to a frame.
+- Text elements: tap to select (chips toggle multi-select), drag to move, corner dot or pinch to resize.
+- Align left/center/right, top/middle/bottom; nudge arrows; drag snaps to center and other elements.
+- Bold/Heavy, color themes (+ one custom), outline width in px.
+- Drag background to pan, pinch or mouse wheel to zoom.
+- Export: 1280×720 JPEG (< 2 MB), named from the text. Share → Save Image, or Download on desktop.
+- Work is kept between sessions; footer shows the version and an Update button.
 
-Everything runs locally; no uploads. Font: Montserrat (SIL OFL).
+Font: Montserrat (SIL OFL).
