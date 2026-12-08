@@ -1,5 +1,5 @@
 // Bump VERSION on every release (keeps the offline cache in step and shows in the app footer).
-const VERSION = 'tm-v17';
+const VERSION = 'tm-v18';
 const ASSETS = [
   './',
   './index.html',
@@ -30,7 +30,9 @@ self.addEventListener('activate', (e) => {
 });
 
 self.addEventListener('message', (e) => {
-  if (e.data === 'version' && e.source) e.source.postMessage({ version: VERSION });
+  if (e.data !== 'version') return;
+  if (e.ports && e.ports[0]) e.ports[0].postMessage({ version: VERSION });
+  else if (e.source) e.source.postMessage({ version: VERSION });
 });
 
 // Code (HTML/JS/CSS/manifest): network-first, so an online launch always gets the latest; cache when offline.

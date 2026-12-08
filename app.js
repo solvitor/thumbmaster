@@ -873,13 +873,18 @@ function setupUpdates() {
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (hadController && !reloading) { reloading = true; location.reload(); }
   });
-  navigator.serviceWorker.addEventListener('message', (e) => {
-    if (e.data && e.data.version) label.textContent = e.data.version;
-  });
+  // Ask the active SW for its version over a MessageChannel. (Plain SW→page messages can sit queued on
+  // iOS Safari unless startMessages() is called, which left the label stuck on "…".)
+  const showVersion = async () => {
+    const reg = await navigator.serviceWorker.ready;
+    const w = reg.active;
+    if (!w) return;
+    const ch = new MessageChannel();
+    ch.port1.onmessage = (e) => { if (e.data && e.data.version) label.textContent = e.data.version; };
+    w.postMessage('version', [ch.port2]);
+  };
   navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
-    const ask = () => navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage('version');
-    ask();
-    navigator.serviceWorker.ready.then(ask);
+    showVersion().catch(() => {});
     reg.update().catch(() => {});
     document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
     // Update: check for a new SW, wait until it is active (it takes over the cache), then reload.
