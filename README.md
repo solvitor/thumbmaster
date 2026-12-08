@@ -1,5 +1,7 @@
 # ThumbMaster
 
+*ThumbMaster is free (as in speech and beer).*
+
 On-device YouTube thumbnail maker (PWA). Nothing is uploaded.
 
 **Use:** https://tm.frm.to → on iPhone, Safari → Share → Add to Home Screen.
