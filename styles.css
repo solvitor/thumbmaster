@@ -154,3 +154,4 @@ input.swatch.custom::-webkit-color-swatch { border: none; opacity: 0; }
 .theme.on { border-color: var(--accent); border-style: solid; box-shadow: 0 0 0 1px var(--accent); }
 #customRows { display: flex; flex-direction: column; gap: 10px; }
 #customRows[hidden] { display: none !important; }
+.version-link { color: #aaa; text-decoration: underline; text-underline-offset: 2px; }

@@ -3,8 +3,9 @@
 On-device YouTube thumbnail maker. Static PWA served by GitHub Pages from `main` (root). No build step, no npm, no dependencies, no backend. Nothing leaves the device.
 
 ## Files
+- `LICENSE`: MIT, © Solvitor LLC. README notes it was built with Claude (AI), as-is.
 - `index.html`, `styles.css`, `app.js`: the whole app (vanilla JS, Canvas 2D).
-- `sw.js`: network-first for code, cache-first for fonts/icons. **Bump `VERSION` on every release** (shown in footer; footer "Update" button forces check + reload).
+- `sw.js`: network-first for code, cache-first for fonts/icons. **Bump `VERSION` on every release** (shown in footer as a link to the GitHub README = About; footer "Update" button forces check + reload).
 - `manifest.json`: all paths relative. Served at https://tm.frm.to (custom domain, `CNAME` file); keep paths relative anyway.
 - `fonts/Montserrat-Bold.woff` (700) and `Montserrat-Black.woff` (900): static instances of Montserrat (SIL OFL, `fonts/OFL.txt`). Per-block `weight`.
 

@@ -12,4 +12,6 @@ On-device YouTube thumbnail maker (PWA). Nothing is uploaded.
 - Export: 1280×720 JPEG (< 2 MB), named from the text. Share → Save Image, or Download on desktop.
 - Work is kept between sessions; footer shows the version and an Update button.
 
+Personal project by Solvitor LLC, built with Claude (AI). Provided as is, no warranty; see [LICENSE](LICENSE).
+
 Font: Montserrat (SIL OFL).
