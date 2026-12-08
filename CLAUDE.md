@@ -11,7 +11,8 @@ On-device YouTube thumbnail maker. Static PWA served by GitHub Pages from `main`
 ## Design rules
 - One `render(ctx, W, H, ui)` used for both preview and export. Scene is resolution-independent:
   text `x,y` are normalized centers, `size` is a fraction of `min(W,H)`, background pan is a fraction of W/H.
-- Export renders on a fresh canvas at the target size (never upscale the preview).
+- Export renders on a fresh canvas at the target size (never upscale the preview). YouTube-only by design: no size/format
+  choice; first `EXPORT_SIZES` entry for the aspect (16:9 = 1280×720), JPEG q0.92, lowered stepwise to stay < 2 MB.
 - Text: stroke pass for all lines (with shadow), then fill pass. Stroke is centered (lineWidth = 2 × visible).
   Outline and shadow do NOT scale with text size (user found that too heavy): `strokeW` = visible outline px at a
   720-px short side, scaled only by canvas size. Shadow is tight (offset 2–3, blur 3 at 720) and off by default.

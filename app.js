@@ -791,21 +791,8 @@ PRESETS.forEach((p) => {
 });
 
 /* ---------- aspect / export ---------- */
-function fillExportSizes() {
-  const sel = $('exportSize');
-  sel.innerHTML = '';
-  EXPORT_SIZES[state.aspect].forEach(([w, h, label], i) => {
-    const o = document.createElement('option');
-    o.value = `${w}x${h}`;
-    o.textContent = label;
-    if (i === 0) o.selected = true;
-    sel.appendChild(o);
-  });
-}
-
 $('aspect').addEventListener('change', (e) => {
   state.aspect = e.target.value;
-  fillExportSizes();
   resizeStage();
   saveLocal();
 });
@@ -814,17 +801,24 @@ let lastExport = null;
 
 async function doExport() {
   await fontsReady();
-  const [W, H] = $('exportSize').value.split('x').map(Number);
-  const type = $('exportFormat').value;
+  // YouTube-ready: fixed size per aspect, JPEG, kept under YouTube's 2 MB thumbnail limit.
+  const [W, H] = EXPORT_SIZES[state.aspect][0];
+  const type = 'image/jpeg';
+  const MAX_BYTES = 2 * 1024 * 1024 - 16 * 1024;
   const out = document.createElement('canvas');
   out.width = W;
   out.height = H;
   const c = out.getContext('2d');
   render(c, W, H, false);
-  const blob = await new Promise((res) => out.toBlob(res, type, 0.92));
-  if (!blob) throw new Error('Export failed (canvas too large for this device?).');
+  let q = 0.92, blob = null;
+  for (;;) {
+    blob = await new Promise((res) => out.toBlob(res, type, q));
+    if (!blob) throw new Error('Export failed (canvas too large for this device?).');
+    if (blob.size <= MAX_BYTES || q <= 0.5) break;
+    q -= 0.07;
+  }
 
-  const ext = type === 'image/png' ? 'png' : 'jpg';
+  const ext = 'jpg';
   const ts = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
   const name = `thumb-${ts}.${ext}`;
   if (lastExport) URL.revokeObjectURL(lastExport.url);
@@ -859,7 +853,6 @@ function init() {
     ];
   }
   $('aspect').value = state.aspect;
-  fillExportSizes();
   syncPanel();
   resizeStage();
   window.addEventListener('resize', resizeStage);
