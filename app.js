@@ -904,6 +904,16 @@ $('aspect').addEventListener('change', (e) => {
 
 let lastExport = null;
 
+// File name from the text elements, e.g. "test-ride-into-fall-11-29-2026.jpg"; falls back to a timestamp.
+function exportBaseName() {
+  const slug = state.blocks.map((b) => b.text || '').join(' ')
+    .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+    .slice(0, 60).replace(/-+$/, '');
+  if (slug) return slug;
+  return 'thumb-' + new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
+}
+
 async function doExport() {
   await fontsReady();
   // YouTube-ready: fixed size per aspect, JPEG, kept under YouTube's 2 MB thumbnail limit.
@@ -924,8 +934,7 @@ async function doExport() {
   }
 
   const ext = 'jpg';
-  const ts = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
-  const name = `thumb-${ts}.${ext}`;
+  const name = `${exportBaseName()}.${ext}`;
   if (lastExport) URL.revokeObjectURL(lastExport.url);
   const url = URL.createObjectURL(blob);
   lastExport = { blob, url, name, file: new File([blob], name, { type }) };
