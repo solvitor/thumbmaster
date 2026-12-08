@@ -125,3 +125,4 @@ dialog::backdrop { background: rgba(0,0,0,.7); }
   touch-action: manipulation;
 }
 .val { min-width: 3.5em; text-align: right; font-variant-numeric: tabular-nums; color: #ccc; }
+.grow { white-space: nowrap; }

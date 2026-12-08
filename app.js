@@ -720,6 +720,11 @@ $('clearText').addEventListener('click', () => {
 });
 $('fillColor').addEventListener('input', (e) => applyStyle({ fill: e.target.value }));
 $('strokeColor').addEventListener('input', (e) => applyStyle({ stroke: e.target.value }));
+// Back to the default look (yellow fill, black 6 px outline, Heavy, no shadow) for the selected element(s).
+$('resetStyle').addEventListener('click', () => {
+  const d = PRESETS[0];
+  applyStyle({ fill: d.fill, stroke: d.stroke, strokeW: d.strokeW, weight: d.weight, shadow: d.shadow });
+});
 $('strokeWidth').addEventListener('input', (e) => {
   $('strokeVal').textContent = `${e.target.value} px`;
   applyStyle({ strokeW: Number(e.target.value) });
