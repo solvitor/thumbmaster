@@ -13,7 +13,8 @@ On-device YouTube thumbnail maker. Static PWA served by GitHub Pages from `main`
   text `x,y` are normalized centers, `size` is a fraction of `min(W,H)`, background pan is a fraction of W/H.
 - Export renders on a fresh canvas at the target size (never upscale the preview). YouTube-only by design: no size/format
   choice; first `EXPORT_SIZES` entry for the aspect (16:9 = 1280×720), JPEG q0.92, lowered stepwise to stay < 2 MB.
-  File name = slug of all text elements (max 60 chars), fallback thumb-<timestamp>.
+  File name = slug of all text elements, Unicode letters/marks/digits kept as typed (any script), everything else → "-",
+  max 60 code points, fallback thumb-<timestamp>. Matters mainly for desktop Download / Save to Files (Photos ignores names).
 - Text: stroke pass for all lines (with shadow), then fill pass. Stroke is centered (lineWidth = 2 × visible).
   Outline and shadow do NOT scale with text size (user found that too heavy): `strokeW` = visible outline px at a
   720-px short side (= exact px in the 1280×720 export), scaled only by canvas size. Slider shows value in px.

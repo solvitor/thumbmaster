@@ -904,12 +904,12 @@ $('aspect').addEventListener('change', (e) => {
 
 let lastExport = null;
 
-// File name from the text elements, e.g. "test-ride-into-fall-11-29-2026.jpg"; falls back to a timestamp.
+// File name from the text elements, keeping letters/digits of any script (Größe, 東京, Αθήνα stay as typed);
+// everything else (spaces, punctuation, characters illegal in file names) becomes "-". Max 60 characters.
 function exportBaseName() {
-  const slug = state.blocks.map((b) => b.text || '').join(' ')
-    .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
-    .slice(0, 60).replace(/-+$/, '');
+  const raw = state.blocks.map((b) => b.text || '').join(' ').normalize('NFC').toLocaleLowerCase();
+  const slug = Array.from(raw.replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-+|-+$/g, ''))
+    .slice(0, 60).join('').replace(/-+$/, '');
   if (slug) return slug;
   return 'thumb-' + new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
 }
