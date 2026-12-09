@@ -16,7 +16,7 @@
 </head>
 <body>
 <header class="topbar">
-  <label class="btn primary file-btn">Open photo / video
+  <label class="btn primary file-btn"><span id="fileLabel">Open photo / video</span>
     <input id="file" type="file" accept="image/*,video/*" hidden>
   </label>
   <select id="aspect" aria-label="Aspect ratio">
@@ -31,7 +31,13 @@
 <main>
   <div id="stageWrap" class="stage-wrap">
     <canvas id="stage"></canvas>
-    <div id="emptyHint" class="empty-hint">Open a photo or video to start.<br>Drag background to pan, pinch to zoom.</div>
+    <div id="emptyHint" class="empty-hint">
+      <label for="file" class="empty-open">
+        <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg>
+        <span>Tap to open a photo or video</span>
+      </label>
+      <button id="trySample" class="link-btn">or try a sample photo</button>
+    </div>
   </div>
 
   <section id="videoPanel" class="panel" hidden>
@@ -43,7 +49,15 @@
     <div class="row small"><span id="timeLabel">0:00.00</span></div>
   </section>
 
-  <section class="panel">
+  <section id="textPanel" class="panel text-panel edit-ui" hidden>
+    <div class="ta-wrap">
+      <textarea id="textInput" rows="2" spellcheck="false" aria-label="Text"></textarea>
+      <button id="clearText" class="ta-clear" aria-label="Clear text" hidden>&times;</button>
+    </div>
+    <div id="editHint" class="small">Tap the text again to edit it</div>
+  </section>
+
+  <section class="panel edit-ui">
     <div class="row edit-row">
       <button id="addText" class="btn">+ Text</button>
       <button id="dupText" class="btn">Duplicate</button>
@@ -68,10 +82,6 @@
         <button data-nudge="-1,0" aria-label="Nudge left">&#9664;&#xFE0E;</button><button data-nudge="0,-1" aria-label="Nudge up">&#9650;&#xFE0E;</button><button data-nudge="0,1" aria-label="Nudge down">&#9660;&#xFE0E;</button><button data-nudge="1,0" aria-label="Nudge right">&#9654;&#xFE0E;</button>
       </div>
       <button id="selectAll" class="btn">All / None</button>
-    </div>
-    <div class="ta-wrap">
-      <textarea id="textInput" rows="2" placeholder="Select or add a text block" spellcheck="false"></textarea>
-      <button id="clearText" class="ta-clear" aria-label="Clear text" hidden>&times;</button>
     </div>
     <div class="row">
       <div class="seg" id="weightSeg" role="group" aria-label="Weight">

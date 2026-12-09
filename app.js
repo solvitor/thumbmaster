@@ -181,6 +181,15 @@ function saveVideoFrameSoon() {
   }, 700);
 }
 
+// With no photo yet, only the "open" prompt is shown; editing controls appear once there is a background.
+function syncPhotoState() {
+  const has = !!state.bg;
+  document.body.classList.toggle('no-photo', !has);
+  $('emptyHint').hidden = has;
+  $('fileLabel').textContent = has ? 'New photo / video' : 'Open photo / video';
+  $('exportBtn').disabled = !has;
+}
+
 async function restoreBackground() {
   const blob = await idbGet('bg');
   if (!blob) return;
@@ -188,7 +197,7 @@ async function restoreBackground() {
     const img = await createImageBitmap(blob);
     if (state.bg) return; // user already opened something
     state.bg = img; state.bgW = img.width; state.bgH = img.height;
-    $('emptyHint').hidden = true;
+    syncPhotoState();
     draw();
   } catch (_) { /* unreadable; ignore */ }
 }
@@ -272,6 +281,7 @@ function render(c, W, H, ui) {
     c.imageSmoothingQuality = 'high';
     c.drawImage(state.bg, r.x, r.y, r.w, r.h);
   }
+  if (ui && !state.bg) { c.restore(); return; } // empty state: canvas shows only the "open a photo" prompt
   state.blocks.forEach((b) => {
     const bbox = drawBlock(c, b, W, H);
     if (ui) b.bbox = bbox;
@@ -425,19 +435,37 @@ async function loadVideo(file) {
   seekTo(Math.min(0.05, v.duration || 0));
 }
 
-$('file').addEventListener('change', async (e) => {
-  const file = e.target.files && e.target.files[0];
-  e.target.value = '';
-  if (!file) return;
+async function openFile(file) {
   try {
     if (file.type.startsWith('video/') || /\.(mov|mp4|m4v|insv)$/i.test(file.name)) await loadVideo(file);
     else await loadImage(file);
     state.zoom = 1; state.panX = 0; state.panY = 0;
     saveLocal();
-    $('emptyHint').hidden = true;
+    syncPhotoState();
+    resizeStage();
     draw();
   } catch (err) {
     alert(err.message || String(err));
+  }
+}
+$('file').addEventListener('change', (e) => {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (file) openFile(file);
+});
+// Sample photo served from the site itself (samples/ in the repo).
+$('trySample').addEventListener('click', async () => {
+  const btn = $('trySample');
+  btn.textContent = 'Loading sample…';
+  try {
+    const res = await fetch('samples/IMG_2536.JPEG');
+    if (!res.ok) throw new Error('Sample not available (offline?)');
+    const blob = await res.blob();
+    await openFile(new File([blob], 'sample.jpg', { type: 'image/jpeg' }));
+  } catch (err) {
+    alert(err.message || String(err));
+  } finally {
+    btn.textContent = 'or try a sample photo';
   }
 });
 
@@ -669,7 +697,8 @@ function endPointer(e) {
   // Tap (no drag) on an element of a multi-selection: select just that one so its text can be edited.
   if (pointers.size === 0 && gesture && gesture.mode === 'moveAll' && !gesture.moved) select(gesture.tap);
   // Tap (no drag) on the element that was already the only selection: deselect it.
-  if (pointers.size === 0 && gesture && gesture.mode === 'move' && !gesture.moved && gesture.wasOnly) select(-1);
+  // Tap (no drag) on the element that was already the only selection: edit its text.
+  if (pointers.size === 0 && gesture && gesture.mode === 'move' && !gesture.moved && gesture.wasOnly) editPending = true;
   if (pointers.size === 0) { gesture = null; state.guides = []; draw(); saveLocal(); }
   else if (gesture && gesture.mode.startsWith('pinch')) gesture = null; // avoid jump when one finger lifts
 }
@@ -687,7 +716,22 @@ canvas.addEventListener('wheel', (e) => {
   saveLocal('soon');
 }, { passive: false });
 
-canvas.addEventListener('dblclick', () => { if (state.sel >= 0) $('textInput').focus(); });
+let editPending = false;
+function editSelectedText() {
+  if (state.selected.size !== 1) return;
+  const ta = $('textInput');
+  ta.focus();
+  ta.setSelectionRange(0, ta.value.length); // typing replaces; tap inside to place the cursor instead
+}
+canvas.addEventListener('click', () => { if (editPending) { editPending = false; editSelectedText(); } });
+// Desktop: Enter edits the selected element, Esc leaves the text box.
+document.addEventListener('keydown', (e) => {
+  const t = e.target;
+  if (e.key === 'Enter' && state.selected.size === 1 && !(t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement || t instanceof HTMLButtonElement)) {
+    e.preventDefault(); editSelectedText();
+  }
+  if (e.key === 'Escape' && t === $('textInput')) t.blur();
+});
 
 /* ---------- editing panel ---------- */
 function selectedBlocks() {
@@ -723,8 +767,8 @@ function syncPanel() {
   const ta = $('textInput');
   ta.disabled = n !== 1;
   ta.value = n === 1 && b ? b.text : '';
-  ta.placeholder = n > 1 ? 'Select single item to edit its text'
-    : 'Select or add a text block';
+  $('textPanel').hidden = n !== 1;
+  $('editHint').hidden = document.activeElement === ta;
   $('clearText').hidden = ta.disabled || !ta.value;
   $('delText').disabled = n === 0;
   $('dupText').disabled = n === 0;
@@ -776,7 +820,9 @@ $('textInput').addEventListener('input', (e) => {
   saveLocal('soon');
 });
 // Leaving the text box with it empty (iOS keyboard Done, or tapping elsewhere) removes that element.
+$('textInput').addEventListener('focus', () => { $('editHint').hidden = true; });
 $('textInput').addEventListener('blur', () => {
+  $('editHint').hidden = false;
   if (histTimer) commitNow(); // typing ends as its own undo step
   const i = state.sel;
   const b = state.blocks[i];
@@ -1056,6 +1102,7 @@ function init() {
     ];
   }
   $('aspect').value = state.aspect;
+  syncPhotoState();
   syncPanel();
   resizeStage();
   window.addEventListener('resize', resizeStage);
