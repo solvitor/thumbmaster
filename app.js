@@ -768,7 +768,7 @@ function syncPanel() {
   ta.disabled = n !== 1;
   ta.value = n === 1 && b ? b.text : '';
   $('textPanel').hidden = n !== 1;
-  $('editHint').hidden = document.activeElement === ta;
+  $('editHint').style.visibility = document.activeElement === ta ? 'hidden' : 'visible';
   $('clearText').hidden = ta.disabled || !ta.value;
   $('delText').disabled = n === 0;
   $('dupText').disabled = n === 0;
@@ -820,9 +820,9 @@ $('textInput').addEventListener('input', (e) => {
   saveLocal('soon');
 });
 // Leaving the text box with it empty (iOS keyboard Done, or tapping elsewhere) removes that element.
-$('textInput').addEventListener('focus', () => { $('editHint').hidden = true; });
+$('textInput').addEventListener('focus', () => { $('editHint').style.visibility = 'hidden'; });
 $('textInput').addEventListener('blur', () => {
-  $('editHint').hidden = false;
+  $('editHint').style.visibility = 'visible';
   if (histTimer) commitNow(); // typing ends as its own undo step
   const i = state.sel;
   const b = state.blocks[i];

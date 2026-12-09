@@ -3,11 +3,17 @@
 On-device YouTube thumbnail maker. Static PWA served by GitHub Pages from `main` (root). No build step, no npm, no dependencies, no backend. Nothing leaves the device.
 
 ## Files
+- `tools/demo/`: demo video generator (Playwright + Pillow + ffmpeg); see its README.
 - `LICENSE`: MIT, © Solvitor LLC. README notes it was built with Claude (AI), as-is.
 - `index.html`, `styles.css`, `app.js`: the whole app (vanilla JS, Canvas 2D).
 - `sw.js`: network-first for code, cache-first for fonts/icons. **Bump `VERSION` on every release** (shown in footer as a link to the GitHub README = About; footer "Update" button forces check + reload).
 - `manifest.json`: all paths relative. Served at https://tm.frm.to (custom domain, `CNAME` file); keep paths relative anyway.
 - `fonts/Montserrat-Bold.woff` (700) and `Montserrat-Black.woff` (900): static instances of Montserrat (SIL OFL, `fonts/OFL.txt`). Per-block `weight`.
+
+## Working rules
+- After any UI-visible change (layout, labels, flow), ASK the user whether to re-record the demo
+  (`gallery/thumbmaster-demo.mp4` + `.gif`, README shows the GIF). Don't re-record automatically: small tweaks
+  often come in batches. Re-record with `tools/demo/render.sh` after updating the steps in `tools/demo/make_demo.py`.
 
 ## Design rules
 - One `render(ctx, W, H, ui)` used for both preview and export. Scene is resolution-independent:
@@ -31,7 +37,8 @@ On-device YouTube thumbnail maker. Static PWA served by GitHub Pages from `main`
   (fetches samples/IMG_2536.JPEG); body.no-photo hides all .edit-ui panels, no text drawn, Export disabled.
   User testing: people missed the top-bar Open button.
 - Text box lives in its own panel right under the canvas (visible above the iPhone keyboard), shown only when exactly
-  one element is selected, with a "Tap the text again to edit it" hint while not focused.
+  one element is selected, with a "Tap the text again to edit it" hint while not focused (toggled with visibility, never display: a layout
+  shift on blur made taps on the buttons below land in the wrong place).
 - Emptying an element's text and leaving the text box (blur) deletes that element.
 - Colors: theme chips ("Aa" previews drawn on canvas): Yellow/Black (default), White/Black, Black/White, + one
   Custom slot (dashed). Custom reveals Fill/Outline swatch rows (only while something is selected) (8 colors + rainbow = native picker); edits update
