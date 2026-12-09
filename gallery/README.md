@@ -1,1 +1,1 @@
-
+Example output thumbnails
