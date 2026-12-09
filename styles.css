@@ -156,3 +156,8 @@ input.swatch.custom::-webkit-color-swatch { border: none; opacity: 0; }
 #customRows { display: flex; flex-direction: column; gap: 10px; }
 #customRows[hidden] { display: none !important; }
 .version-link { color: #aaa; text-decoration: underline; text-underline-offset: 2px; }
+.undo-seg { margin-left: auto; }
+.undo-seg button { min-width: 36px; padding: 8px 6px; }
+.undo-seg button:disabled, .btn:disabled { opacity: .35; }
+.edit-row { flex-wrap: nowrap; gap: 6px; }
+.edit-row > .btn { padding: 8px 10px; white-space: nowrap; }

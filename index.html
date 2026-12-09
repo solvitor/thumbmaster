@@ -44,10 +44,13 @@
   </section>
 
   <section class="panel">
-    <div class="row">
+    <div class="row edit-row">
       <button id="addText" class="btn">+ Text</button>
       <button id="dupText" class="btn">Duplicate</button>
       <button id="delText" class="btn danger">Delete</button>
+      <div class="seg icons undo-seg" role="group" aria-label="Undo and redo">
+        <button id="undoBtn" title="Undo" aria-label="Undo" disabled><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4L3 8l4 4"/><path d="M3 8h9a5 5 0 0 1 0 10H8"/></svg></button><button id="redoBtn" title="Redo" aria-label="Redo" disabled><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4l4 4-4 4"/><path d="M17 8H8a5 5 0 0 0 0 10h4"/></svg></button>
+      </div>
     </div>
     <div id="layers" class="row layers" aria-label="Text elements"></div>
     <div class="row">

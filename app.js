@@ -42,7 +42,73 @@ const state = {
 };
 
 /* ---------- persistence (best effort) ---------- */
-function saveLocal() {
+/* ---------- undo / redo ----------
+   Snapshots of the editable scene (text elements, styles, custom theme, aspect, background pan/zoom).
+   The background image itself and the selection are not part of history.
+   Every edit already ends in saveLocal(), so that is where snapshots are taken, debounced so a burst
+   (typing, a slider drag, held nudge) becomes one undo step. */
+const HISTORY_MAX = 50;
+let hist = [], histIdx = -1, histTimer = null;
+
+function snapshot() {
+  return JSON.stringify({
+    aspect: state.aspect, style: state.style, customTheme: state.customTheme,
+    blocks: state.blocks.map(({ bbox, ...b }) => b),
+    zoom: state.zoom, panX: state.panX, panY: state.panY,
+  });
+}
+function commitNow() {
+  clearTimeout(histTimer); histTimer = null;
+  const snap = snapshot();
+  if (hist[histIdx] === snap) return;
+  hist = hist.slice(0, histIdx + 1);
+  hist.push(snap);
+  if (hist.length > HISTORY_MAX) hist.shift();
+  histIdx = hist.length - 1;
+  syncUndoButtons();
+}
+function commitSoon() {
+  clearTimeout(histTimer);
+  histTimer = setTimeout(commitNow, 500);
+}
+function restoreSnapshot(snap) {
+  const d = JSON.parse(snap);
+  const aspectChanged = d.aspect !== state.aspect;
+  Object.assign(state, { aspect: d.aspect, style: d.style, customTheme: d.customTheme, blocks: d.blocks,
+    zoom: d.zoom, panX: d.panX, panY: d.panY });
+  state.selected = new Set([...state.selected].filter((i) => i < state.blocks.length));
+  if (!state.selected.has(state.sel)) state.sel = state.selected.size ? [...state.selected].pop() : -1;
+  $('aspect').value = state.aspect;
+  const chip = document.querySelector('.theme.custom canvas');
+  if (chip) drawThemeChip(chip, state.customTheme.fill, state.customTheme.stroke);
+  if (aspectChanged) resizeStage();
+  syncPanel();
+  draw();
+  saveLocal(true);
+}
+function undo() {
+  if (histTimer) commitNow();
+  if (histIdx <= 0) return;
+  histIdx--;
+  restoreSnapshot(hist[histIdx]);
+  syncUndoButtons();
+}
+function redo() {
+  if (histTimer) commitNow();
+  if (histIdx >= hist.length - 1) return;
+  histIdx++;
+  restoreSnapshot(hist[histIdx]);
+  syncUndoButtons();
+}
+function syncUndoButtons() {
+  const u = $('undoBtn'), r = $('redoBtn');
+  if (!u) return;
+  u.disabled = histIdx <= 0 && !histTimer;
+  r.disabled = histIdx >= hist.length - 1;
+}
+
+function saveLocal(fromHistory) {
+  if (!fromHistory && histIdx >= 0) { commitSoon(); syncUndoButtons(); }
   try {
     localStorage.setItem('tm.v3', JSON.stringify({
       aspect: state.aspect, style: state.style,
@@ -991,6 +1057,16 @@ function init() {
 
   setupUpdates();
   restoreBackground();
+  commitNow(); // initial history state
+  $('undoBtn').addEventListener('click', undo);
+  $('redoBtn').addEventListener('click', redo);
+  // Desktop: Cmd/Ctrl+Z, Shift+Cmd/Ctrl+Z or Ctrl+Y. Inside the text box the browser's own text undo applies.
+  document.addEventListener('keydown', (e) => {
+    if (!(e.metaKey || e.ctrlKey) || e.target === $('textInput')) return;
+    const k = e.key.toLowerCase();
+    if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+    else if ((k === 'z' && e.shiftKey) || k === 'y') { e.preventDefault(); redo(); }
+  });
 }
 
 /* ---------- updates ---------- */
