@@ -45,8 +45,9 @@ const state = {
 /* ---------- undo / redo ----------
    Snapshots of the editable scene (text elements, styles, custom theme, aspect, background pan/zoom).
    The background image itself and the selection are not part of history.
-   Every edit already ends in saveLocal(), so that is where snapshots are taken, debounced so a burst
-   (typing, a slider drag, held nudge) becomes one undo step. */
+   Every edit already ends in saveLocal(), so that is where snapshots are taken: discrete actions
+   (tap, drag, align, theme, delete…) commit immediately = one step each; continuous input (typing,
+   outline slider, mouse wheel) calls saveLocal('soon') and is grouped until it pauses or loses focus. */
 const HISTORY_MAX = 50;
 let hist = [], histIdx = -1, histTimer = null;
 
@@ -84,7 +85,7 @@ function restoreSnapshot(snap) {
   if (aspectChanged) resizeStage();
   syncPanel();
   draw();
-  saveLocal(true);
+  saveLocal('history');
 }
 function undo() {
   if (histTimer) commitNow();
@@ -107,8 +108,11 @@ function syncUndoButtons() {
   r.disabled = histIdx >= hist.length - 1;
 }
 
-function saveLocal(fromHistory) {
-  if (!fromHistory && histIdx >= 0) { commitSoon(); syncUndoButtons(); }
+function saveLocal(mode) {
+  if (mode !== 'history' && histIdx >= 0) {
+    if (mode === 'soon') commitSoon(); else commitNow();
+    syncUndoButtons();
+  }
   try {
     localStorage.setItem('tm.v3', JSON.stringify({
       aspect: state.aspect, style: state.style,
@@ -680,7 +684,7 @@ canvas.addEventListener('wheel', (e) => {
   if (b && (e.shiftKey || e.altKey)) b.size = Math.min(0.6, Math.max(0.02, b.size * k));
   else state.zoom = Math.min(6, Math.max(1, state.zoom * k));
   draw();
-  saveLocal();
+  saveLocal('soon');
 }, { passive: false });
 
 canvas.addEventListener('dblclick', () => { if (state.sel >= 0) $('textInput').focus(); });
@@ -753,13 +757,13 @@ function renderLayers() {
   });
 }
 
-function applyStyle(patch) {
+function applyStyle(patch, mode) {
   Object.assign(state.style, patch);
   const targets = selectedBlocks();
   targets.forEach((b) => Object.assign(b, patch));
   syncPanel();
   draw();
-  saveLocal();
+  saveLocal(mode);
 }
 
 $('textInput').addEventListener('input', (e) => {
@@ -769,10 +773,11 @@ $('textInput').addEventListener('input', (e) => {
   $('clearText').hidden = !b.text;
   renderLayers();
   draw();
-  saveLocal();
+  saveLocal('soon');
 });
 // Leaving the text box with it empty (iOS keyboard Done, or tapping elsewhere) removes that element.
 $('textInput').addEventListener('blur', () => {
+  if (histTimer) commitNow(); // typing ends as its own undo step
   const i = state.sel;
   const b = state.blocks[i];
   if (state.selected.size !== 1 || !b || b.text.trim() !== '') return;
@@ -901,8 +906,9 @@ $('resetStyle').addEventListener('click', () => {
 });
 $('strokeWidth').addEventListener('input', (e) => {
   $('strokeVal').textContent = `${e.target.value} px`;
-  applyStyle({ strokeW: Number(e.target.value) });
+  applyStyle({ strokeW: Number(e.target.value) }, 'soon');
 });
+$('strokeWidth').addEventListener('change', () => { if (histTimer) commitNow(); });
 
 // L/C/R: align lines AND move the element to the canvas left margin / center / right margin.
 document.querySelectorAll('#alignSeg button').forEach((btn) => btn.addEventListener('click', () => {
