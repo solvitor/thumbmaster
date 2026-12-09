@@ -657,6 +657,7 @@ function syncPanel() {
     : 'Select or add a text block';
   $('clearText').hidden = ta.disabled || !ta.value;
   $('delText').disabled = n === 0;
+  $('dupText').disabled = n === 0;
   $('delText').textContent = n > 1 ? `Delete (${n})` : 'Delete';
   const src = b || state.style;
   $('fillColor').value = src.fill;
@@ -846,6 +847,21 @@ $('addText').addEventListener('click', () => {
   state.blocks.push(newBlock('Text', 0.5, 0.5, 0.12));
   select(state.blocks.length - 1);
   $('textInput').select();
+  saveLocal();
+});
+// Duplicate: copy the selected element(s), offset slightly down-right, and select the copies.
+$('dupText').addEventListener('click', () => {
+  const idx = [...state.selected].sort((a, b) => a - b);
+  if (!idx.length) return;
+  const start = state.blocks.length;
+  idx.forEach((i) => {
+    const { bbox, ...b } = state.blocks[i];
+    state.blocks.push({ ...b, x: Math.min(1, b.x + 0.02), y: Math.min(1, b.y + 0.06) });
+  });
+  state.selected = new Set(idx.map((_, k) => start + k));
+  state.sel = start + idx.length - 1;
+  syncPanel();
+  draw();
   saveLocal();
 });
 $('delText').addEventListener('click', () => {
