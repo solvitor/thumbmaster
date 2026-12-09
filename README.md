@@ -4,7 +4,11 @@
 
 On-device YouTube thumbnail maker (PWA). Nothing is uploaded.
 
-**Use:** https://tm.frm.to → on iPhone, Safari → Share → Add to Home Screen.
+**Use:** https://tm.frm.to → on iPhone, Safari → Share → Add to Home Screen. On Android, Chrome → ⋮ → Add to Home screen / Install app.
+
+<img src="gallery/thumbmaster-demo.gif" width="300" alt="ThumbMaster demo"> 
+
+[Demo video (MP4)](gallery/thumbmaster-demo.mp4)
 
 - Open a photo, or a video and scrub to a frame.
 - Text elements: tap to select (chips toggle multi-select), drag to move, corner dot or pinch to resize; duplicate or delete.
