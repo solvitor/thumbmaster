@@ -13,6 +13,8 @@ On-device YouTube thumbnail maker. Static PWA served by GitHub Pages from `main`
 - `fonts/Montserrat-Bold.woff` (700) and `Montserrat-Black.woff` (900): static instances of Montserrat (SIL OFL, `fonts/OFL.txt`). Per-block `weight`.
 
 ## Working rules
+- No analytics or tracking, ever (no GA, GoatCounter, Cloudflare beacon, pixels). "Nothing leaves your phone" is a product promise.
+  Repo-level GitHub Insights → Traffic is the only stats source.
 - After any UI-visible change (layout, labels, flow), ASK the user whether to re-record the demo
   (`gallery/thumbmaster-demo.mp4` + `.gif`, README shows the GIF). Don't re-record automatically: small tweaks
   often come in batches. Re-record with `tools/demo/render.sh` after updating the steps in `tools/demo/make_demo.py`.
