@@ -190,6 +190,7 @@ async def main():
         b = await p.chromium.launch()
         ctx = await b.new_context(viewport={'width': VW, 'height': VH}, device_scale_factor=DPR)
         pg = await ctx.new_page()
+        pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))  # Start over confirm
         await pg.goto(URL)
         await pg.wait_for_timeout(800)
         D = Demo(pg)
@@ -262,11 +263,18 @@ async def main():
         await pg.wait_for_selector('#exportDialog[open]')
         await pg.wait_for_timeout(400)
         await D.shot(2.2, 'Save to Photos, or Download on desktop', '#exportPreview', prefer='below')
-
-        # outro: the exported image itself
         src = await pg.get_attribute('#exportPreview', 'src')
         data = await pg.evaluate("async (u)=>{const r=await fetch(u);const b=new Uint8Array(await r.arrayBuffer());let s='';b.forEach(x=>s+=String.fromCharCode(x));return btoa(s)}", src)
         (WORK / 'export.jpg').write_bytes(base64.b64decode(data))
+
+        # 11. start over for the next one
+        await pg.click('#closeExport')
+        await pg.wait_for_timeout(300)
+        await D.tap('#startOver', 'Next video? Start over', hold=0.4, prefer='above')
+        await pg.wait_for_timeout(400)
+        await D.shot(1.6, 'Fresh and ready for the next photo', '.empty-open')
+
+        # outro: the exported image itself
         thumb = Image.open(WORK / 'export.jpg').convert('RGB')
         title_card('tm.frm.to', 'Free. Nothing leaves your phone.', f'{OUT}/outro.jpg', 3.2, bg_img=thumb)
         await b.close()
