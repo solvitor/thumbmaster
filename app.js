@@ -579,6 +579,10 @@ function positionAlign(where) {
 const pointers = new Map();
 let gesture = null;
 
+// A press that moves less than this (CSS px) is a tap, not a drag. Fingers jitter; 8 px was too tight.
+const TAP_SLOP = 12;
+function isTapMove(p0, p) { return Math.hypot(p.x - p0.x, p.y - p0.y) < TAP_SLOP * (canvas.width / canvas.getBoundingClientRect().width); }
+
 function toCanvas(e) {
   const r = canvas.getBoundingClientRect();
   return { x: (e.clientX - r.left) * (canvas.width / r.width), y: (e.clientY - r.top) * (canvas.height / r.height) };
@@ -600,6 +604,8 @@ function hitHandle(p) {
 function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
 
 canvas.addEventListener('pointerdown', (e) => {
+  // Any touch on the picture ends text editing (closes the keyboard); a second tap re-opens it on touchend.
+  if (document.activeElement === $('textInput')) $('textInput').blur();
   canvas.setPointerCapture(e.pointerId);
   const p = toCanvas(e);
   pointers.set(e.pointerId, p);
@@ -617,7 +623,8 @@ canvas.addEventListener('pointerdown', (e) => {
   if (hitHandle(p)) {
     const b = state.blocks[state.sel];
     const cx = b.x * canvas.width, cy = b.y * canvas.height;
-    gesture = { mode: 'resize', d0: Math.max(1, Math.hypot(p.x - cx, p.y - cy)), size0: b.size };
+    // The handle overlaps the end of short text, so a tap here (no drag) is treated as a tap on the text.
+    gesture = { mode: 'resize', p0: p, moved: false, wasOnly: state.selected.size === 1, d0: Math.max(1, Math.hypot(p.x - cx, p.y - cy)), size0: b.size };
     return;
   }
   const i = hitBlock(p);
@@ -648,7 +655,7 @@ canvas.addEventListener('pointermove', (e) => {
   switch (gesture.mode) {
     case 'moveAll': {
       // Ignore tiny movement so a tap stays a tap (see endPointer).
-      if (!gesture.moved && Math.hypot(p.x - gesture.p0.x, p.y - gesture.p0.y) < 8 * (window.devicePixelRatio || 1)) return;
+      if (!gesture.moved && isTapMove(gesture.p0, p)) return;
       gesture.moved = true;
       let dx = (p.x - gesture.p0.x) / W, dy = (p.y - gesture.p0.y) / H;
       const g = gesture.box;
@@ -661,7 +668,7 @@ canvas.addEventListener('pointermove', (e) => {
       break;
     }
     case 'move': {
-      if (!gesture.moved && Math.hypot(p.x - gesture.p0.x, p.y - gesture.p0.y) < 8 * (window.devicePixelRatio || 1)) return;
+      if (!gesture.moved && isTapMove(gesture.p0, p)) return;
       gesture.moved = true;
       const nx = Math.min(1, Math.max(0, p.x / W + gesture.dx));
       const ny = Math.min(1, Math.max(0, p.y / H + gesture.dy));
@@ -670,6 +677,8 @@ canvas.addEventListener('pointermove', (e) => {
       break;
     }
     case 'resize': {
+      if (!gesture.moved && isTapMove(gesture.p0, p)) return;
+      gesture.moved = true;
       const d = Math.hypot(p.x - b.x * W, p.y - b.y * H);
       b.size = Math.min(0.6, Math.max(0.02, gesture.size0 * (d / gesture.d0)));
       break;
@@ -696,9 +705,8 @@ function endPointer(e) {
   pointers.delete(e.pointerId);
   // Tap (no drag) on an element of a multi-selection: select just that one so its text can be edited.
   if (pointers.size === 0 && gesture && gesture.mode === 'moveAll' && !gesture.moved) select(gesture.tap);
-  // Tap (no drag) on the element that was already the only selection: deselect it.
-  // Tap (no drag) on the element that was already the only selection: edit its text.
-  if (pointers.size === 0 && gesture && gesture.mode === 'move' && !gesture.moved && gesture.wasOnly) editPending = true;
+  // Tap (no drag) on the element that was already the only selection (or on its resize dot): edit its text.
+  if (pointers.size === 0 && gesture && (gesture.mode === 'move' || gesture.mode === 'resize') && !gesture.moved && gesture.wasOnly) editPending = true;
   if (pointers.size === 0) { gesture = null; state.guides = []; draw(); saveLocal(); }
   else if (gesture && gesture.mode.startsWith('pinch')) gesture = null; // avoid jump when one finger lifts
 }
@@ -723,6 +731,15 @@ function editSelectedText() {
   ta.focus();
   ta.setSelectionRange(0, ta.value.length); // typing replaces; tap inside to place the cursor instead
 }
+// iOS only opens the keyboard when focus() runs inside the user's touch/click handler, so focus happens in touchend
+// (right after pointerup). preventDefault there is essential: otherwise the browser's emulated mousedown for the same
+// tap lands on the canvas and immediately takes focus back off the text box. click is the fallback for mouse input.
+canvas.addEventListener('touchend', (e) => {
+  if (!editPending) return;
+  e.preventDefault(); // suppress emulated mousedown/click for this tap
+  editPending = false;
+  editSelectedText();
+}, { passive: false });
 canvas.addEventListener('click', () => { if (editPending) { editPending = false; editSelectedText(); } });
 // Desktop: Enter edits the selected element, Esc leaves the text box.
 document.addEventListener('keydown', (e) => {
@@ -1111,6 +1128,7 @@ function init() {
   setupUpdates();
   restoreBackground();
   commitNow(); // initial history state
+  $('startOver').addEventListener('click', startOver);
   $('undoBtn').addEventListener('click', undo);
   $('redoBtn').addEventListener('click', redo);
   // Desktop: Cmd/Ctrl+Z, Shift+Cmd/Ctrl+Z or Ctrl+Y. Inside the text box the browser's own text undo applies.
@@ -1120,6 +1138,32 @@ function init() {
     if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
     else if ((k === 'z' && e.shiftKey) || k === 'y') { e.preventDefault(); redo(); }
   });
+}
+
+/* ---------- start over ---------- */
+// Back to a fresh app: no photo, default Title/Subtitle, default styles, 16:9. Not undoable, so it asks first.
+function startOver() {
+  if (!confirm('Start over? This clears the photo and all text.')) return;
+  clearVideo();
+  state.bg = null; state.bgW = 0; state.bgH = 0;
+  idbSet('bg', null);
+  state.style = { ...PRESETS[0] };
+  state.customTheme = { fill: '#ff9500', stroke: '#000000' };
+  state.blocks = [newBlock('Title', 0.5, 0.18, 0.15), newBlock('Subtitle', 0.5, 0.82, 0.12)];
+  state.aspect = '16:9';
+  state.zoom = 1; state.panX = 0; state.panY = 0;
+  state.selected = new Set(); state.sel = -1;
+  $('aspect').value = state.aspect;
+  const chip = document.querySelector('.theme.custom canvas');
+  if (chip) drawThemeChip(chip, state.customTheme.fill, state.customTheme.stroke);
+  hist = []; histIdx = -1;
+  saveLocal('history');
+  commitNow();
+  syncPhotoState();
+  resizeStage();
+  syncPanel();
+  draw();
+  window.scrollTo(0, 0);
 }
 
 /* ---------- updates ---------- */

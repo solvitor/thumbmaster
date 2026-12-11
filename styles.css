@@ -170,3 +170,4 @@ input.swatch.custom::-webkit-color-swatch { border: none; opacity: 0; }
 .undo-seg button:disabled, .btn:disabled { opacity: .35; }
 .edit-row { flex-wrap: nowrap; gap: 6px; }
 .edit-row > .btn { padding: 8px 10px; white-space: nowrap; }
+.footer-btns { display: flex; gap: 8px; }

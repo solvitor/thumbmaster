@@ -3,6 +3,8 @@
 On-device YouTube thumbnail maker. Static PWA served by GitHub Pages from `main` (root). No build step, no npm, no dependencies, no backend. Nothing leaves the device.
 
 ## Files
+- `tools/test/touch_matrix.py`: 46-check touch-emulated interaction test (taps, 2nd-tap edit, jitter, drag, chips,
+  All/None, +Text, Duplicate, Delete, undo, Start over). Run it after any interaction change.
 - `tools/demo/`: demo video generator (Playwright + Pillow + ffmpeg); see its README.
 - `LICENSE`: MIT, © Solvitor LLC. README notes it was built with Claude (AI), as-is.
 - `index.html`, `styles.css`, `app.js`: the whole app (vanilla JS, Canvas 2D).
@@ -26,7 +28,7 @@ On-device YouTube thumbnail maker. Static PWA served by GitHub Pages from `main`
   Outline and shadow do NOT scale with text size (user found that too heavy): `strokeW` = visible outline px at a
   720-px short side (= exact px in the 1280×720 export), scaled only by canvas size. Slider shows value in px.
   No style preset buttons (removed as redundant with Bold/Heavy + color pickers); PRESETS[0] is the default style; "Reset" button (style row) reapplies it to the selection. Shadow is tight (offset 2–3, blur 3 at 720); no UI control (user doesn't want it), always off unless re-added.
-- Row: +Text / Duplicate / Delete; element chips on their own row below (wrapping). Duplicate copies selected block(s), offset (+0.02, +0.06), selects copies. Chips select blocks; Align row = icon buttons; L/C/R align lines and move the block to the left margin/center/right margin; vertical buttons place top/middle/bottom (multi-select: group moves as a unit, spacing kept); dragging snaps to other blocks' edges/centers. Nudge arrows move 1px@1280 per tap (hold repeats/accelerates). Multi-select: chips toggle (checkbox behavior) into `state.selected`; `state.sel` is the primary (textarea/resize). Canvas tap selects one; dragging a member of a multi-selection moves the group; tapping (no drag, <8px) a member selects just it; tapping the sole selected element again opens text editing (focus + select all, done in the canvas 'click' handler so iOS shows the keyboard; desktop also Enter/double-click, Esc leaves); tapping empty canvas deselects all (snaps to canvas center/margins). Style/align/nudge/delete act on all selected. "All / None" button.
+- Row: +Text / Duplicate / Delete; element chips on their own row below (wrapping). Duplicate copies selected block(s), offset (+0.02, +0.06), selects copies. Chips select blocks; Align row = icon buttons; L/C/R align lines and move the block to the left margin/center/right margin; vertical buttons place top/middle/bottom (multi-select: group moves as a unit, spacing kept); dragging snaps to other blocks' edges/centers. Nudge arrows move 1px@1280 per tap (hold repeats/accelerates). Multi-select: chips toggle (checkbox behavior) into `state.selected`; `state.sel` is the primary (textarea/resize). Canvas tap selects one; dragging a member of a multi-selection moves the group; tapping (no drag, <8px) a member selects just it; tapping the sole selected element again (or its resize dot, without dragging) opens text editing (focus + select all, run from canvas touchend WITH preventDefault (else the emulated mousedown of the same tap steals focus back), click as mouse fallback; tap slop 12 css px; desktop also Enter/double-click, Esc leaves); tapping empty canvas deselects all (snaps to canvas center/margins). Style/align/nudge/delete act on all selected. "All / None" button.
 - Undo/redo: ↶ ↷ at the right end of the +Text row (+ Cmd/Ctrl+Z, Shift+Cmd/Ctrl+Z, Ctrl+Y outside the text box).
   Snapshots of blocks/style/customTheme/aspect/zoom/pan taken in saveLocal(): discrete actions commit immediately (one step each);
   typing / outline slider / wheel use saveLocal('soon') (500 ms debounce, flushed on blur/slider change). Max 50,
@@ -39,6 +41,7 @@ On-device YouTube thumbnail maker. Static PWA served by GitHub Pages from `main`
 - Text box lives in its own panel right under the canvas (visible above the iPhone keyboard), shown only when exactly
   one element is selected, with a "Tap the text again to edit it" hint while not focused (toggled with visibility, never display: a layout
   shift on blur made taps on the buttons below land in the wrong place).
+- Footer "Start over" (confirm): clears photo (IDB bg), resets text/styles/custom theme/aspect/zoom and history = fresh app.
 - Emptying an element's text and leaving the text box (blur) deletes that element.
 - Colors: theme chips ("Aa" previews drawn on canvas): Yellow/Black (default), White/Black, Black/White, + one
   Custom slot (dashed). Custom reveals Fill/Outline swatch rows (only while something is selected) (8 colors + rainbow = native picker); edits update
