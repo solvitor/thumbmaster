@@ -171,3 +171,6 @@ input.swatch.custom::-webkit-color-swatch { border: none; opacity: 0; }
 .edit-row { flex-wrap: nowrap; gap: 6px; }
 .edit-row > .btn { padding: 8px 10px; white-space: nowrap; }
 .footer-btns { display: flex; gap: 8px; }
+.footer-links { display: flex; gap: 12px; align-items: center; }
+.small-link { font-size: 13px; padding: 4px 0; color: #aaa; }
+#feedbackDialog p { margin: 0 0 10px; }

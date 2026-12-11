@@ -113,10 +113,24 @@
   </section>
 
   <footer class="row small footer">
-    <a id="versionLabel" class="version-link" href="https://github.com/solvitor/thumbmaster#readme" target="_blank" rel="noopener" title="About ThumbMaster">…</a>
+    <span class="footer-links">
+      <a id="versionLabel" class="version-link" href="https://github.com/solvitor/thumbmaster#readme" target="_blank" rel="noopener" title="About ThumbMaster">…</a>
+      <button id="feedbackBtn" class="link-btn small-link">Feedback</button>
+    </span>
     <span class="footer-btns"><button id="startOver" class="btn">Start over</button> <button id="updateBtn" class="btn">Update</button></span>
   </footer>
 </main>
+
+<dialog id="feedbackDialog">
+  <p><strong>Feedback</strong></p>
+  <p class="small">Ideas, bugs, or a thumbnail you made? The app itself never sends anything.</p>
+  <div class="row">
+    <a id="feedbackEmail" class="btn primary" href="mailto:tm@solvitor.com">Email</a>
+    <a class="btn" href="https://github.com/solvitor/thumbmaster/issues/new" target="_blank" rel="noopener">GitHub issue</a>
+    <button id="closeFeedback" class="btn">Close</button>
+  </div>
+  <p class="small">tm@solvitor.com · GitHub needs a free account</p>
+</dialog>
 
 <dialog id="exportDialog">
   <img id="exportPreview" alt="Exported thumbnail">

@@ -26,6 +26,8 @@ Same layout, Heavy vs Bold:
 
 Sample photos and a video to try are in [samples/](samples/).
 
+Feedback: [tm@solvitor.com](mailto:tm@solvitor.com) or [GitHub Issues](https://github.com/solvitor/thumbmaster/issues).
+
 Personal project by Solvitor LLC, built with Claude (AI). Provided as is, no warranty; see [LICENSE](LICENSE).
 
 Font: Montserrat (SIL OFL).

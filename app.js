@@ -1140,6 +1140,15 @@ function init() {
   });
 }
 
+/* ---------- feedback ---------- */
+// Only links (mailto / GitHub): nothing is sent unless the person chooses to write.
+$('feedbackBtn').addEventListener('click', () => {
+  const v = $('versionLabel').textContent.trim();
+  $('feedbackEmail').href = 'mailto:tm@solvitor.com?subject=' + encodeURIComponent(`ThumbMaster feedback (${v})`);
+  $('feedbackDialog').showModal();
+});
+$('closeFeedback').addEventListener('click', () => $('feedbackDialog').close());
+
 /* ---------- start over ---------- */
 // Back to a fresh app: no photo, default Title/Subtitle, default styles, 16:9. Not undoable, so it asks first.
 function startOver() {

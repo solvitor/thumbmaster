@@ -43,6 +43,8 @@ On-device YouTube thumbnail maker. Static PWA served by GitHub Pages from `main`
 - Text box lives in its own panel right under the canvas (visible above the iPhone keyboard), shown only when exactly
   one element is selected, with a "Tap the text again to edit it" hint while not focused (toggled with visibility, never display: a layout
   shift on blur made taps on the buttons below land in the wrong place).
+- Footer "Feedback" (next to version) opens a dialog: mailto tm@solvitor.com (subject includes version) or GitHub new issue.
+  Links only, nothing sent by the app.
 - Footer "Start over" (confirm): clears photo (IDB bg), resets text/styles/custom theme/aspect/zoom and history = fresh app.
 - Emptying an element's text and leaving the text box (blur) deletes that element.
 - Colors: theme chips ("Aa" previews drawn on canvas): Yellow/Black (default), White/Black, Black/White, + one
