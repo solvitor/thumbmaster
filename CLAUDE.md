@@ -2,6 +2,8 @@
 
 On-device YouTube thumbnail maker. Static PWA served by GitHub Pages from `main` (root). No build step, no npm, no dependencies, no backend. Nothing leaves the device.
 
+**Start every new chat by reading `HANDOFF.md`** (current state, open items). Before ending a work session, update it and commit it with the work.
+
 ## Files
 - `tools/test/touch_matrix.py`: 46-check touch-emulated interaction test (taps, 2nd-tap edit, jitter, drag, chips,
   All/None, +Text, Duplicate, Delete, undo, Start over). Run it after any interaction change.
